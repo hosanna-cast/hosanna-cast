@@ -224,7 +224,7 @@ export default function Display() {
               {v.kind === "chant" ? (
                 <p ref={txt} className="w-full text-center font-sans font-bold leading-[1.25] whitespace-pre-line">{v.text}</p>
               ) : (
-                <p ref={txt} className={`w-full leading-snug font-serif whitespace-pre-line ${v.kind === "slide" ? "text-center" : ""}`}>{v.cols ? <ColsText cols={v.cols} /> : <RichText text={v.text} bold={v.bold} under={v.under} />}</p>
+                <p ref={txt} className={`w-full leading-snug font-serif whitespace-pre-line ${v.kind === "slide" ? "text-center" : ""}`}>{v.cols ? <ColsText cols={v.cols} /> : <RichText text={v.text} bold={v.bold} under={v.under} hue={v.hue} />}</p>
               )}
             </div>
           </div>
@@ -242,7 +242,7 @@ export default function Display() {
       {!band && !blank && v && v.kind !== "chant" && v.kind !== "media" && (
         <div key={fadeKey} className={"flex-1 flex flex-col min-h-0" + fxc} style={fxs}>
           <div ref={box} className={`flex-1 flex ${vAlign} min-h-0`}>
-            <p ref={txt} className={`leading-snug font-serif whitespace-pre-line ${v.kind === "slide" ? "w-full text-center" : ""}`}>{v.cols ? <ColsText cols={v.cols} /> : <RichText text={v.text} bold={v.bold} under={v.under} />}</p>
+            <p ref={txt} className={`leading-snug font-serif whitespace-pre-line ${v.kind === "slide" ? "w-full text-center" : ""}`}>{v.cols ? <ColsText cols={v.cols} /> : <RichText text={v.text} bold={v.bold} under={v.under} hue={v.hue} />}</p>
           </div>
           {v.cols
             ? <div className="text-center text-[4vh] pt-[2vh] font-semibold" style={{ color: "#fbbf24" }}>{v.ref}</div>
