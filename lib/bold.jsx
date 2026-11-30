@@ -26,20 +26,34 @@ export function toggleRange(ranges, s, e) {
   return mergeRanges([...r, [s, e]]);
 }
 
-// gras et/ou souligné : les deux listes de plages peuvent se chevaucher
-export function RichText({ text, bold, under }) {
+// couleur : liste de plages [début, fin, "#rrggbb"]. On remplace la couleur de la plage choisie (color = null → on l'enlève).
+export function setColorRange(ranges, s, e, color) {
+  const out = [];
+  for (const [a, b, c] of ranges || []) {
+    if (b <= s || a >= e) out.push([a, b, c]);
+    else { if (a < s) out.push([a, s, c]); if (b > e) out.push([e, b, c]); }
+  }
+  if (color) out.push([s, e, color]);
+  return out.sort((x, y) => x[0] - y[0]);
+}
+
+// gras, souligné et/ou couleur : les listes de plages peuvent se chevaucher
+export function RichText({ text, bold, under, hue }) {
   const b = mergeRanges(bold);
   const u = mergeRanges(under);
-  if (!b.length && !u.length) return text;
+  const h = (hue || []).filter(([a, z]) => z > a);
+  if (!b.length && !u.length && !h.length) return text;
   const inR = (r, p) => r.some(([x, y]) => p >= x && p < y);
-  const pts = [...new Set([0, text.length, ...b.flat(), ...u.flat()])].filter((p) => p >= 0 && p <= text.length).sort((x, y) => x - y);
+  const colorAt = (p) => h.find(([x, y]) => p >= x && p < y)?.[2];
+  const pts = [...new Set([0, text.length, ...b.flat(), ...u.flat(), ...h.flatMap(([x, y]) => [x, y])])].filter((p) => p >= 0 && p <= text.length).sort((x, y) => x - y);
   const out = [];
   for (let k = 0; k < pts.length - 1; k++) {
     const part = text.slice(pts[k], pts[k + 1]);
     const isB = inR(b, pts[k]);
     const isU = inR(u, pts[k]);
-    out.push(isB || isU
-      ? <span key={k} className={`${isB ? "font-bold" : ""} ${isU ? "underline underline-offset-[0.12em] decoration-[0.06em]" : ""}`}>{part}</span>
+    const col = colorAt(pts[k]);
+    out.push(isB || isU || col
+      ? <span key={k} className={`${isB ? "font-bold" : ""} ${isU ? "underline underline-offset-[0.12em] decoration-[0.06em]" : ""}`} style={col ? { color: col } : undefined}>{part}</span>
       : part);
   }
   return <>{out}</>;
