@@ -21,7 +21,7 @@ import { openScreen } from "@/lib/screen";
 import { createClient } from "@/lib/supabase/client";
 import { uuid } from "@/lib/uuid";
 import { tabsFor } from "@/lib/roles";
-import { RichText, toggleRange } from "@/lib/bold";
+import { RichText, toggleRange, setColorRange } from "@/lib/bold";
 import { USFM } from "@/lib/usfmBooks";
 import { buildSnapshot } from "@/lib/screenProtocol";
 import { pagesOfRange } from "@/lib/paginate";
@@ -121,6 +121,9 @@ export default function Control() {
   const [helpBusy, setHelpBusy] = useState(false);
   const [noteId, setNoteId] = useState(null);                // note ouverte dans l'onglet Notes (pour y garder des phrases clés)
   const [hint, setHint] = useState(null);                  // petit message (ex. « sélectionne des mots pour le gras »)
+  const [reselect, setReselect] = useState(0);
+  const [palette, setPalette] = useState(false);            // palette de couleurs ouverte dans la barre
+  const [bar, setBar] = useState(null);                      // position de la barre flottante { left, top } (null = cachée)
   const selRef = useRef(null);                             // dernière sélection faite dans l'aperçu : { start, end }
   const previewTxt = useRef(null);                         // le texte affiché dans l'aperçu de l'écran
   // un profil « Aide écran » ne peut projeter que si l'administrateur l'a choisi
@@ -201,7 +204,7 @@ export default function Control() {
       const noted = (what, wk) => { if (who) { setLastBy({ ...who, what, wk }); setRPulse(true); setTimeout(() => setRPulse(false), 700); } };
       if (["show", "update", "clear", "blank"].includes(m.type)) synced.current = true;
       if (m.type === "show" || m.type === "update") {
-        setShown({ type: m.type, kind: m.kind, ref: m.ref, text: m.text, version: m.version, bold: m.bold, under: m.under, next: m.next, page: m.page, cols: m.cols, mediaType: m.mediaType, url: m.url, overlay: m.overlay });
+        setShown({ type: m.type, kind: m.kind, ref: m.ref, text: m.text, version: m.version, bold: m.bold, under: m.under, hue: m.hue, next: m.next, page: m.page, cols: m.cols, mediaType: m.mediaType, url: m.url, overlay: m.overlay });
         if (m.r) {
           setLive(m.r); setLivePage(m.page?.i ?? 0); setLiveKind("verse");
           if (m.type === "show") setHistory((h) => [m.r, ...h.filter((x) => !(x.b === m.r.b && x.c === m.r.c && x.v === m.r.v && x.vEnd === m.r.vEnd))].slice(0, 15));
@@ -607,9 +610,15 @@ export default function Control() {
     const onSel = () => {
       const sel = document.getSelection();
       const el = previewTxt.current;
-      if (!sel || !sel.rangeCount || sel.isCollapsed) return;       // sélection vide : on garde la précédente
+      if (!sel || !sel.rangeCount || sel.isCollapsed) { setBar(null); setPalette(false); return; }   // sélection vide : on garde la précédente, mais la barre se cache
       const rg = sel.getRangeAt(0);
-      if (!el || !el.contains(rg.commonAncestorContainer)) { selRef.current = null; return; }
+      if (!el || !el.contains(rg.commonAncestorContainer)) { selRef.current = null; setBar(null); return; }
+      const r = rg.getBoundingClientRect();
+      const W = 220, coarse = window.matchMedia?.("(pointer: coarse)").matches;   // au doigt : sous le texte (le menu du téléphone s'affiche au-dessus)
+      let top = coarse ? r.bottom + 10 : r.top - 52;
+      if (top < 8) top = r.bottom + 10;
+      const left = Math.max(8, Math.min(r.left + r.width / 2 - W / 2, window.innerWidth - W - 8));
+      setBar({ left, top, W });
       const pre = rg.cloneRange();
       pre.selectNodeContents(el);
       pre.setEnd(rg.startContainer, rg.startOffset);
@@ -622,8 +631,9 @@ export default function Control() {
   useEffect(() => { selRef.current = null; }, [shown?.ref, shown?.text]);
   useEffect(() => { if (!hint) return; const t = setTimeout(() => setHint(null), 3500); return () => clearTimeout(t); }, [hint]);
 
-  // gras (B, Ctrl+B) ou souligné (U, Ctrl+U) sur la partie du verset sélectionnée dans l'aperçu
-  const applyFormat = (field) => {
+  // gras (B, Ctrl+B), souligné (U, Ctrl+U) ou couleur sur la partie du verset sélectionnée dans l'aperçu.
+  // La sélection reste en place après chaque action : on peut enchaîner gras + souligné + couleur sans resélectionner.
+  const applyFormat = (field, color) => {
     if (!canProject) return;
     if (!shown || shown.kind === "other" || shown.kind === "media") return setHint("Projette d'abord un verset ou un texte.");
     if (shown.kind === "chant") return setHint(tr("pg.boldNotChant"));
@@ -634,15 +644,36 @@ export default function Control() {
     while (start < end && /\s/.test(tx[start])) start++;
     while (end > start && /\s/.test(tx[end - 1])) end--;
     if (end <= start) return setHint(tr("pg.selectWords"));
-    const msg = { ...shown, type: "update", [field]: toggleRange(shown[field] || [], start, end) };
+    const next = field === "hue" ? setColorRange(shown.hue || [], start, end, color) : toggleRange(shown[field] || [], start, end);
+    const msg = { ...shown, type: "update", [field]: next };
     ch.current?.postMessage(msg);
     setShown(msg);
     setLastBy(null);
-    selRef.current = null;
-    document.getSelection()?.removeAllRanges();
+    selRef.current = { start, end };
+    setReselect((n) => n + 1);
   };
   const applyBold = () => applyFormat("bold");
   const applyUnder = () => applyFormat("under");
+  const applyColor = (c) => applyFormat("hue", c);
+
+  // après un changement de format, le texte est redessiné : on remet la sélection au même endroit
+  useEffect(() => {
+    const el = previewTxt.current, sel = selRef.current;
+    if (!el || !sel) return;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let pos = 0, n, a = null, z = null;
+    while ((n = walker.nextNode())) {
+      const len = n.nodeValue.length;
+      if (!a && sel.start <= pos + len) a = [n, sel.start - pos];
+      if (sel.end <= pos + len) { z = [n, sel.end - pos]; break; }
+      pos += len;
+    }
+    if (!a || !z) return;
+    const r = document.createRange();
+    r.setStart(a[0], a[1]); r.setEnd(z[0], z[1]);
+    const g = document.getSelection();
+    g?.removeAllRanges(); g?.addRange(r);
+  }, [reselect]);
 
   // plein écran ↔ bandeau : change tout de suite, même avec un verset à l'écran
   const setLayoutMode = (mode) => {
@@ -1089,7 +1120,7 @@ export default function Control() {
                     <p ref={shown.kind === "chant" ? undefined : previewTxt}
                        className={`w-full leading-tight whitespace-pre-line ${shown.kind === "chant" ? "font-sans font-bold text-center" : `font-serif cursor-text ${shown.kind === "slide" ? "text-center" : ""}`}`}
                        style={{ fontSize: "clamp(9px, 4.6cqh, 20px)" }}>
-                      {shown.kind === "chant" ? shown.text : shown.cols ? <ColsText cols={shown.cols} /> : <RichText text={shown.text} bold={shown.bold} under={shown.under} />}
+                      {shown.kind === "chant" ? shown.text : shown.cols ? <ColsText cols={shown.cols} /> : <RichText text={shown.text} bold={shown.bold} under={shown.under} hue={shown.hue} />}
                     </p>
                   </div>
                 </div>
@@ -1118,7 +1149,7 @@ export default function Control() {
                   </>
                 ) : (
                   <>
-                    <p ref={previewTxt} className={`font-serif leading-snug whitespace-pre-line cursor-text ${shown.kind === "slide" ? "text-center" : ""} ${size}`}>{shown.cols ? <ColsText cols={shown.cols} /> : <RichText text={shown.text} bold={shown.bold} under={shown.under} />}</p>
+                    <p ref={previewTxt} className={`font-serif leading-snug whitespace-pre-line cursor-text ${shown.kind === "slide" ? "text-center" : ""} ${size}`}>{shown.cols ? <ColsText cols={shown.cols} /> : <RichText text={shown.text} bold={shown.bold} under={shown.under} hue={shown.hue} />}</p>
                     <div className={`mt-2 text-sm ${shown.ref ? "" : "hidden"} ${shown.cols ? "text-center font-semibold text-amber-400" : "text-right"}`}>{shown.ref} {shown.cols ? null : <span className="text-xs opacity-60">{shown.version}</span>}{shown.page && <span className="ml-1 text-xs text-amber-300">{shown.page.i + 1}/{shown.page.n}</span>}</div>
                   </>
                 )}
@@ -1157,6 +1188,32 @@ export default function Control() {
               className={btn + " lg:col-span-1 underline"}>U</button>
             <button className={btn + " lg:col-span-2"} disabled={!shown || !canProject} onClick={clearScreen}>{tr("pg.clear")}</button>
           </div>}
+
+          {bar && shown && shown.kind !== "chant" && shown.kind !== "other" && shown.kind !== "media" && canProject && (
+            <div role="toolbar" aria-label={tr("pg.color")}
+              onMouseDown={(e) => e.preventDefault()} onPointerDown={(e) => e.preventDefault()} onTouchStart={(e) => e.preventDefault()}
+              className="fixed z-50 flex flex-col gap-1.5 rounded-xl border border-neutral-600 bg-neutral-900 p-1.5 shadow-xl"
+              style={{ left: bar.left, top: bar.top, width: bar.W }}>
+              <div className="flex items-center justify-center gap-1.5">
+                <button onClick={applyBold} title={tr("pg.boldTip")} aria-label={tr("pg.bold")} className="h-9 w-12 rounded-md bg-neutral-800 font-bold hover:bg-neutral-700 active:scale-90">B</button>
+                <button onClick={applyUnder} title={tr("pg.underTip")} aria-label={tr("pg.under")} className="h-9 w-12 rounded-md bg-neutral-800 underline hover:bg-neutral-700 active:scale-90">U</button>
+                <button onClick={() => setPalette((o) => !o)} title={tr("pg.colorTip")} aria-label={tr("pg.color")} aria-expanded={palette}
+                  className={`h-9 w-12 rounded-md font-bold hover:bg-neutral-700 active:scale-90 ${palette ? "bg-neutral-700" : "bg-neutral-800"}`}>
+                  <span className="border-b-[3px] border-amber-400 leading-none">A</span>
+                </button>
+              </div>
+              {palette && (
+                <div className="flex items-center justify-center gap-1.5 pb-0.5">
+                  {[["#fbbf24", "Jaune"], ["#fb923c", "Orange"], ["#f87171", "Rouge"], ["#4ade80", "Vert"], ["#38bdf8", "Bleu"], ["#c084fc", "Violet"]].map(([c, n]) => (
+                    <button key={c} onClick={() => { applyColor(c); setPalette(false); }} aria-label={n} title={n}
+                      className="h-6 w-6 rounded-full border border-neutral-500 active:scale-90" style={{ background: c }} />
+                  ))}
+                  <button onClick={() => { applyColor(null); setPalette(false); }} title={tr("pg.colorReset")} aria-label={tr("pg.colorReset")}
+                    className="h-6 w-6 rounded-full border border-neutral-500 bg-neutral-800 text-[11px] leading-none text-neutral-300 hover:bg-neutral-700 active:scale-90">✕</button>
+                </div>
+              )}
+            </div>
+          )}
 
           {tab !== "annonces" && !isOrateur && (
           <div className="mt-2 lg:mt-3 grid grid-cols-2 gap-1 rounded-lg bg-neutral-800 p-1" role="group" aria-label={tr("pg.layoutAria")}>
