@@ -120,7 +120,7 @@ export default function Speaker() {
         ) : v ? (
           <>
             <div ref={box} className={`flex-1 min-h-0 flex ${chant ? "justify-center" : ""} items-center`}>
-              <p ref={txt} className={`${chant ? "w-full text-center font-sans font-bold leading-[1.25]" : "font-serif leading-snug"} ${v.kind === "slide" ? "w-full text-center" : ""} whitespace-pre-line ${blank ? "opacity-60" : ""}`}>{chant ? v.text : <RichText text={v.text} bold={v.bold} under={v.under} />}</p>
+              <p ref={txt} className={`${chant ? "w-full text-center font-sans font-bold leading-[1.25]" : "font-serif leading-snug"} ${v.kind === "slide" ? "w-full text-center" : ""} whitespace-pre-line ${blank ? "opacity-60" : ""}`}>{chant ? v.text : <RichText text={v.text} bold={v.bold} under={v.under} hue={v.hue} />}</p>
             </div>
             <div className="text-right text-[3vh] pt-[1vh] text-amber-300">{v.ref} <span className="opacity-60 text-[2.2vh]">{v.version}</span>{v.page && <span className="ml-2 text-[2.2vh]">{v.page.i + 1}/{v.page.n}</span>}</div>
           </>
