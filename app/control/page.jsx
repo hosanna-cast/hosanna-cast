@@ -341,14 +341,20 @@ export default function Control() {
     const r = pendingReproject.current;
     if (r && chapterReady(r.b, r.c)) { pendingReproject.current = null; reproject(r); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bible]);
+  }, [bible, bible2]);
 
 
   const label = versions.find((v) => v.id === loaded)?.label ?? (loaded || version).toUpperCase();
   const label2 = versions.find((v) => v.id === loaded2)?.label ?? (loaded2 || version2 || "").toUpperCase();
   // 2e version : à l'ouverture on prend la première version différente de la principale
+  // comparaison ouverte : TOUT verset projeté (clic, Entrée, → ←, historique, plan…) l'est dans les 2 versions, jusqu'à la fermeture
+  const bothMode = compare && !!version2 && !bibleError2;
   const toggleCompare = () => {
-    if (compare) { setCompare(false); setLiveBoth(false); return; }
+    if (compare) {                                      // fermeture : l'écran revient à la version principale seule
+      setCompare(false); setLiveBoth(false);
+      if (liveBoth && live && liveKind === "verse") reproject(live);
+      return;
+    }
     if (!version2 || version2 === version) setVersion2((versions.find((v) => v.id !== version) || versions[0])?.id || "");
     setCompare(true);
   };
@@ -416,6 +422,7 @@ export default function Control() {
 
   const project = (r, citeRange, page = 0) => {
     if (!canProject) return;
+    if (bothMode) return projectBoth(r, citeRange);     // comparaison ouverte : on reste en comparaison
     if (!chapterReady(r.b, r.c)) { pendingProject.current = { r, citeRange, page }; ensureChapter(r.b, r.c); return; }
     setView({ b: r.b, c: r.c });
     setCite((prev) => (citeRange !== undefined ? citeRange : prev && prev.b === r.b && prev.c === r.c ? prev : null));
@@ -434,14 +441,20 @@ export default function Control() {
   // comparaison : le même passage dans 2 versions, affichés ensemble à l'écran
   const bothTarget = q.trim() && results[sel] ? results[sel] : liveKind === "verse" && live ? live : null;
   const bothReady = !!(compare && bothTarget && bible?.[bothTarget.b]?.[bothTarget.c] && bible2?.[bothTarget.b]?.[bothTarget.c]?.[bothTarget.v] && chapterReady(bothTarget.b, bothTarget.c) && chapterReady2(bothTarget.b, bothTarget.c));
-  const projectBoth = (r) => {
-    if (!canProject || !compare || !bible2) return;
-    if (!chapterReady(r.b, r.c) || !chapterReady2(r.b, r.c)) return;
-    const t1 = textOf(r), t2 = textOf(r, bible2);
-    if (!t1 || !t2) return setHint(tr("pg.bothMissing"));
+  const projectBoth = (r, citeRange) => {
+    if (!canProject || !compare) return;
+    if (!bible2 || !chapterReady(r.b, r.c) || !chapterReady2(r.b, r.c)) {   // chapitre(s) pas encore là : on termine dès qu'ils arrivent
+      pendingProject.current = { r, citeRange, page: 0 };
+      ensureChapter(r.b, r.c);
+      if (bible2) ensureChapter2(r.b, r.c);
+      return;
+    }
     const rr = { b: r.b, c: r.c, v: r.v, vEnd: r.vEnd ?? null };
+    const t1 = textOf(rr), t2 = textOf(rr, bible2) || tr("pg.verseAbsent");
+    if (!t1) return setHint(tr("pg.bothMissing"));
     const msg = { type: "show", ref: refOf(rr), text: `${label}\n${t1}\n\n${label2}\n${t2}`, version: `${label} · ${label2}`, cols: [{ label, text: t1 }, { label: label2, text: t2 }], r: rr, page: null, next: nextVerse(rr) };
     setView({ b: rr.b, c: rr.c });
+    setCite((prev) => (citeRange !== undefined ? citeRange : prev && prev.b === rr.b && prev.c === rr.c ? prev : null));
     setNav({ b: rr.b, c: rr.c });
     setLive(rr); setLivePage(0); setLiveKind("verse"); setLiveBoth(true);
     setShown(msg);
@@ -573,6 +586,14 @@ export default function Control() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded]);
 
+  const prevLoaded2 = useRef(null);
+  useEffect(() => {
+    if (!loaded2) return;
+    if (prevLoaded2.current && prevLoaded2.current !== loaded2 && liveBoth && live && liveKind === "verse") projectBoth(live);
+    prevLoaded2.current = loaded2;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded2]);
+
   const go = (n) => {
     anchor.current = null; setNav(n); panel.current?.scrollTo({ top: 0 });
     if (n.b !== null && n.c !== null) setView({ b: n.b, c: n.c });   // le chapitre choisi à gauche s'affiche au centre
@@ -615,7 +636,7 @@ export default function Control() {
       return;
     }
     if (!live || !bible) return;
-    if (liveBoth && compare) {                           // 2 versions à l'écran : ← → passent au verset d'avant / d'après dans les deux
+    if (bothMode) {                                      // comparaison ouverte : 2 versions à l'écran : ← → passent au verset d'avant / d'après dans les deux
       const vs = bible[live.b]?.[live.c];
       const v = d > 0 ? (live.vEnd ?? live.v) + 1 : live.v - 1;
       if (vs && v >= 0 && v < vs.length) projectBoth({ b: live.b, c: live.c, v, vEnd: null });
