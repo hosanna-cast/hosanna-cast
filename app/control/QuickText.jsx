@@ -1,4 +1,5 @@
 "use client";
+import SpellArea from "@/lib/SpellArea";
 import { useState } from "react";
 import { useT } from "@/lib/i18n/client";
 
@@ -15,7 +16,7 @@ export default function QuickText({ onProject, onAdd, addLabel, onAddProject, ad
     <div className="rounded-xl bg-amber-400/5 border border-amber-400/30 p-2 sm:p-2.5"
       onFocus={() => setOpen(true)}
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
-      <textarea value={text} onChange={(e) => setText(e.target.value)}
+      <SpellArea value={text} onChange={(e) => setText(e.target.value)}
         rows={open || text.includes("\n") ? 3 : 1}
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && t) { e.preventDefault(); project(); }

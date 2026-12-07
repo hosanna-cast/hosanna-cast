@@ -1,4 +1,5 @@
 "use client";
+import SpellArea from "@/lib/SpellArea";
 import { useState } from "react";
 
 const ICON = { verse: "📖", chants: "🎵", notes: "📝", text: "💬" };
@@ -73,7 +74,7 @@ export default function Playlist({ items, activeId, canProject, lib, onPlay, onN
             <form onSubmit={submit} className="mt-2 flex flex-col gap-1.5">
               {mode === "ref"
                 ? <input autoFocus value={val} onChange={(e) => { setVal(e.target.value); setErr(""); }} placeholder="Ex. Jean 3:16 ou Rom 8 28-30" className="rounded-md bg-neutral-800 border border-neutral-700 px-2 py-1.5 text-sm outline-none focus:border-amber-400" />
-                : <textarea autoFocus rows={3} value={val} onChange={(e) => setVal(e.target.value)} placeholder="Texte de l'annonce (affiché tel quel à l'écran)" className="rounded-md bg-neutral-800 border border-neutral-700 px-2 py-1.5 text-sm outline-none focus:border-amber-400" />}
+                : <SpellArea autoFocus rows={3} value={val} onChange={(e) => setVal(e.target.value)} placeholder="Texte de l'annonce (affiché tel quel à l'écran)" className="rounded-md bg-neutral-800 border border-neutral-700 px-2 py-1.5 text-sm outline-none focus:border-amber-400" />}
               {err && <span className="text-xs text-red-400">{err}</span>}
               <div className="flex gap-1.5">
                 <button className="flex-1 rounded-md bg-amber-400 text-black font-medium text-xs py-1.5 active:scale-95">Ajouter</button>

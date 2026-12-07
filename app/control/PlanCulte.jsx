@@ -1,4 +1,5 @@
 "use client";
+import SpellArea from "@/lib/SpellArea";
 import { useEffect, useRef, useState } from "react";
 import { frDate, nextSunday } from "@/lib/servicePlan";
 import { useT, useLocale } from "@/lib/i18n/client";
@@ -70,7 +71,7 @@ export function PlanAdd({ plan, readOnly, lib, onAddRef, onAddLib, onAddCurrent,
 
       <form onSubmit={addTxt} className="space-y-1.5">
         <label className="text-xs text-neutral-300">{tr("pc.freeText")}</label>
-        <textarea rows={2} value={txt} onChange={(e) => setTxt(e.target.value)} placeholder={tr("pc.freeTextPh")} className={input} />
+        <SpellArea rows={2} value={txt} onChange={(e) => setTxt(e.target.value)} placeholder={tr("pc.freeTextPh")} className={input} />
         <button className={primary + " w-full"} disabled={!txt.trim()}>{tr("pc.addText")}</button>
       </form>
 

@@ -1,4 +1,5 @@
 "use client";
+import SpellArea from "@/lib/SpellArea";
 import { useEffect, useMemo, useState } from "react";
 import { splitSlides, slidesOf } from "@/lib/library";
 import { findRefs } from "@/lib/refs";
@@ -93,7 +94,7 @@ export default function ChantStage({ item, bible, refOf, textOf, isLiveVerse, li
         <div className="text-sm font-medium text-amber-400">{tr("cs.editAll")}</div>
         <input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder={tr("cs.titlePh")} className={field} />
         <input value={f.person} onChange={(e) => setF({ ...f, person: e.target.value })} placeholder={tr("cs.authorPh")} className={field} />
-        <textarea value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} rows={18} className={`${field} resize-y leading-relaxed text-base`} />
+        <SpellArea value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} rows={18} className={`${field} resize-y leading-relaxed text-base`} />
         <p className="text-xs text-neutral-500">{tr("cs.allHint", { dashes: "\u0001" }).split("\u0001").flatMap((p, i) => i ? [<span key={i} className="text-neutral-300">---</span>, p] : [p])}</p>
         {error && <p className="text-xs text-red-400">{error}</p>}
         <div className="grid grid-cols-2 gap-2 pt-1 max-w-sm">
@@ -161,7 +162,7 @@ export default function ChantStage({ item, bible, refOf, textOf, isLiveVerse, li
           if (edit && !edit.isNew && edit.i === i) {
             return (
               <div key={i} className="rounded-xl border border-amber-400 bg-neutral-800 p-2 space-y-2">
-                <textarea autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} rows={Math.max(4, draft.split("\n").length + 1)} className={`${field} text-center font-semibold`} />
+                <SpellArea autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} rows={Math.max(4, draft.split("\n").length + 1)} className={`${field} text-center font-semibold`} />
                 <div className="grid grid-cols-2 gap-2">
                   <button onClick={() => setEdit(null)} className={ghost}>{tr("common.cancel")}</button>
                   <button onClick={saveEdit} className="rounded-lg bg-amber-400 text-black font-medium py-1.5 text-sm transition duration-100 active:scale-95">OK</button>
@@ -187,7 +188,7 @@ export default function ChantStage({ item, bible, refOf, textOf, isLiveVerse, li
 
         {edit?.isNew ? (
           <div className="rounded-xl border border-amber-400 bg-neutral-800 p-2 space-y-2">
-            <textarea autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} rows={4} placeholder={tr("cs.newSlide")} className={`${field} text-center font-semibold`} />
+            <SpellArea autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} rows={4} placeholder={tr("cs.newSlide")} className={`${field} text-center font-semibold`} />
             <div className="grid grid-cols-2 gap-2">
               <button onClick={() => setEdit(null)} className={ghost}>{tr("common.cancel")}</button>
               <button onClick={saveEdit} className="rounded-lg bg-amber-400 text-black font-medium py-1.5 text-sm transition duration-100 active:scale-95">{tr("common.add")}</button>

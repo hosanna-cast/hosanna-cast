@@ -1,4 +1,5 @@
 "use client";
+import SpellArea from "@/lib/SpellArea";
 import { useState } from "react";
 import { useT } from "@/lib/i18n/client";
 
@@ -28,7 +29,7 @@ export default function KeyPoint({ note, autoTitle, liveKey, canProject, onKeepP
   return (
     <div className="mt-2 rounded-xl bg-sky-400/5 border border-sky-400/30 p-2.5 sm:p-3">
       <div className="text-sm font-medium mb-1.5">{tr("kp.title")}</div>
-      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2}
+      <SpellArea value={text} onChange={(e) => setText(e.target.value)} rows={2}
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && t) { e.preventDefault(); go(); }
           else if (e.key === "Escape") e.target.blur();
@@ -56,7 +57,7 @@ export default function KeyPoint({ note, autoTitle, liveKey, canProject, onKeepP
                 const live = liveKey === k;
                 if (editing === k) return (
                   <li key={k} className="flex items-start gap-1.5 rounded-lg border border-neutral-500 px-2 py-1.5">
-                    <textarea autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} rows={2}
+                    <SpellArea autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} rows={2}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); saveEdit(); }
                         else if (e.key === "Escape") setEditing(null);

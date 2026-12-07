@@ -1,4 +1,5 @@
 "use client";
+import SpellArea from "@/lib/SpellArea";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { splitSlides } from "@/lib/library";
@@ -177,7 +178,7 @@ export default function LibraryPanel({ kind, items, ready, onAdd, onRemove, onUp
         </label>
         {kind === "notes" && f.fromFile && !f.keys?.length && f.text.trim() && <p className="text-xs text-amber-300">{tr("lib.noBold")}{canAnalyze ? tr("lib.noBoldAnalyze") : ""}</p>}
         {kind === "notes" && f.keys?.length > 0 && <p className="text-xs text-sky-300">{tr(f.keys.length > 1 ? "lib.keysFound.many" : "lib.keysFound.one", { n: f.keys.length })}</p>}
-        <textarea value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} rows={7} placeholder={t.paste} className={`${field} resize-y`} />
+        <SpellArea value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} rows={7} placeholder={t.paste} className={`${field} resize-y`} />
         {kind === "chants" && (
           <button disabled={!f.text.trim()} onClick={() => setCutLines(linesFromSlides(splitSlides(f.text, Infinity)))}
             className="w-full rounded-lg bg-neutral-800 hover:bg-neutral-700 text-amber-400 py-2 text-sm transition duration-100 active:scale-95 disabled:opacity-40 disabled:pointer-events-none">
@@ -207,7 +208,7 @@ export default function LibraryPanel({ kind, items, ready, onAdd, onRemove, onUp
         <input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder={tr("cs.titlePh")} className={field} />
         <input value={f.person} onChange={(e) => setF({ ...f, person: e.target.value })} placeholder={t.person} className={field} />
         {kind === "notes" && <input value={f.session} onChange={(e) => setF({ ...f, session: e.target.value })} placeholder={tr("lib.sessionShort")} className={field} />}
-        <textarea value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} rows={14} className={`${field} resize-y leading-relaxed`} />
+        <SpellArea value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} rows={14} className={`${field} resize-y leading-relaxed`} />
         <p className="text-[11px] text-neutral-500">{tr("lib.emptyLineHint", { dashes: "\u0001" }).split("\u0001").flatMap((p, i) => i ? [<span key={i} className="text-neutral-300">---</span>, p] : [p])}</p>
         {error && <p className="text-xs text-red-400">{error}</p>}
         <div className="grid grid-cols-2 gap-2 pt-1">
