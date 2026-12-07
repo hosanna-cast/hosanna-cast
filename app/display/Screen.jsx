@@ -9,8 +9,8 @@ import { RichText } from "@/lib/bold";
 import ColsText from "@/lib/ColsText";
 import { useT } from "@/lib/i18n/client";
 import { Poppins } from "next/font/google";
-import { VerseBackdrop, VerseRef, VerseLogo, markStyle, versionName } from "./VerseTheme";
-import { DEFAULT_THEME, THEMES, themeOf, themeCss } from "@/lib/verseThemes";
+import { VerseBackdrop, VerseRef, VerseLogo, markStyle } from "./VerseTheme";
+import { DEFAULT_THEME, THEMES } from "@/lib/verseThemes";
 
 const poppins = Poppins({ subsets: ["latin"], weight: ["500", "600", "700", "800"], display: "swap" });
 
@@ -32,7 +32,6 @@ export default function Screen({
   // FOND D'ÉCRAN (image ou couleur) = ce qu'on voit quand il n'y a rien à projeter (démarrage, « Effacer », bouton « Fond »).
   const themeId = THEMES[theme] ? theme : DEFAULT_THEME;
   const themed = !transparent && layout !== "band" && !blank && !!v && !v.kind && !v.cols && !!v.ref;
-  const themedBand = layout === "band" && !blank && !!v && !v.kind && !v.cols && !!v.ref;   // bandeau « Scène » (versets bibliques)
   // « Fond » (wall) : UNIQUEMENT le fond d'écran (image / couleur) en plein écran. Ni panneau du thème, ni logo, ni verset.
   // Si aucun fond d'écran n'est appliqué, on montre le simple dégradé du thème (sans panneau ni logo), jamais un écran noir.
   const idleTheme = !transparent && !blank && !wall && !v && !bg;  // rien à projeter et pas d'image : le thème seul, jamais un écran noir
@@ -43,7 +42,7 @@ export default function Screen({
     if (!v || blank || v.kind === "media" || !txt.current || !box.current) return;
     const H = preview ? VIRTUAL_H : window.innerHeight;
     let size = layout === "band" ? Math.min(120, Math.round(52 * cfg.band.height / 20)) : cfg.full.maxFont;
-    if (themed || themedBand) size = Math.min(size, Math.round(H * 0.065));
+    if (themed) size = Math.min(size, Math.round(H * 0.065));
     txt.current.style.fontSize = size + "px";
     const cs = getComputedStyle(box.current);
     const room = box.current.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
@@ -56,15 +55,12 @@ export default function Screen({
       if (txt.current.scrollHeight <= room) hi = mid; else lo = mid + 1;
     }
     txt.current.style.fontSize = start - 3 * lo + "px";
-  }, [v, blank, layout, cfg, logo, themed, themedBand, preview, wall]);
+  }, [v, blank, layout, cfg, logo, themed, preview, wall]);
 
   const bandFg = textColor;
   const shadow = "0 0.2cqh 0.8cqh rgba(0,0,0,0.85), 0 0 0.3cqh rgba(0,0,0,0.9)";
   const band = layout === "band" && !blank && v && v.kind !== "media";
   const B = cfg.band, F = cfg.full;
-  // Bandeau « Scène » (themedBand) : versets bibliques seulement, les chants, notes et colonnes gardent l'ancien bandeau.
-  // Barre brillante presque pleine largeur (couleurs du thème, liseré argenté), petite étiquette de référence
-  // au-dessus à droite, verset centré en Poppins avec mots surlignés. B.height = hauteur de la barre.
   const bandLogo = false;
   const fullLogo = false;
   const logoLeft = B.logoSide === "left";
@@ -116,7 +112,7 @@ export default function Screen({
                style={{ top: "2cqh", [cfg.top.side === "left" ? "left" : "right"]: "2cqw", maxWidth: `${250 * cfg.top.size / 100}px`, maxHeight: `${250 * cfg.top.size / 100}px` }} />
         )}
 
-        {band && !themedBand && (
+        {band && (
           <div key={fadeKey} className={"mb-[1cqh]" + fxc} style={fxs}>
             <div className={`flex mb-[1cqh] ${v.cols ? "justify-center" : bandLogo && !logoLeft ? "justify-start" : "justify-end"}`}>
               <span className={`rounded-[0.8cqh] px-[1.4cqw] py-[0.5cqh] text-[2.6cqh] font-medium ${v.ref ? "" : "hidden"}`} style={{ color: v.cols ? "#fbbf24" : bandFg, textShadow: shadow }}>
@@ -135,36 +131,6 @@ export default function Screen({
             </div>
           </div>
         )}
-
-        {themedBand && (() => {
-          const t = themeOf(themeId);
-          const name = versionName(v.version);
-          const r1 = Math.min(5, Math.round(B.height * 17) / 100);      // arrondi du coin haut gauche
-          const r2 = Math.min(5.6, Math.round(B.height * 19) / 100);    // arrondi du coin bas droit
-          const radii = `${r1}cqh 0.4cqh ${r2}cqh 0`;
-          const mk = { ...markStyle(themeId), padding: "0.08em 0.3em", borderRadius: "0.3em", boxShadow: "inset 0 0 0 1px rgba(0,0,0,.25)" };
-          return (
-            <div key={fadeKey} className={"absolute" + fxc} style={{ left: "1.5cqw", right: "1.5cqw", bottom: "6cqh", height: `${B.height}cqh`, fontFamily: poppins.style.fontFamily, ...(fxs || {}) }}>
-              {/* liseré argenté (visible sous la barre et dans l'arrondi du coin bas droit) */}
-              <div className="absolute inset-0" style={{ borderRadius: radii, background: "linear-gradient(90deg,#787a7d,#a2a3a7 40%,#3c3c3e 58%,#a0a1a5 75%,#8d8e92)" }} />
-              {/* barre brillante aux couleurs du thème */}
-              <div className="absolute overflow-hidden" style={{ left: 0, right: 0, top: 0, height: "calc(100% - 1.4cqh)", borderRadius: `${r1}cqh 0.4cqh ${r2 - 0.3}cqh 0`, background: `linear-gradient(180deg,${t.b[0]} 0%,${t.b[1]} 9%,${t.b[2]} 42%,${t.b[3]} 85%,${t.b[2]} 100%)` }}>
-                <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse 45% 22% at 50% 100%,rgba(255,255,255,.2),transparent), radial-gradient(ellipse 25% 40% at 100% 100%,rgba(0,0,0,.4),transparent)" }} />
-              </div>
-              {/* étiquette de la référence : petite, au-dessus à droite, séparée de la barre par un espace */}
-              <div className="absolute flex flex-col items-center text-center" style={{ right: 0, bottom: "calc(100% + 1.2cqh)", minWidth: "22cqw", maxWidth: "40cqw", boxSizing: "border-box", padding: "1cqh 2.5cqw", background: `linear-gradient(180deg,${t.p[2]},${t.p[1]})`, border: "0.3cqh solid rgba(255,255,255,.2)", borderBottom: 0, borderRadius: "3.5cqh 3.5cqh 0 0", color: "#fff" }}>
-                <div style={{ fontSize: "3.4cqh", fontWeight: 500, lineHeight: 1.15 }}>{v.ref}{pg}</div>
-                {v.version ? <div style={{ fontSize: "2.3cqh", fontWeight: 500, lineHeight: 1.25, color: "rgba(255,255,255,.9)" }}>({v.version}){name ? ` ${name}` : ""}</div> : null}
-              </div>
-              {/* verset centré */}
-              <div ref={box} className="absolute flex items-center justify-center overflow-hidden" style={{ left: "4%", right: "4%", top: "3%", bottom: "calc(1.4cqh + 3%)" }}>
-                <p ref={setTxt} className="w-full text-center whitespace-pre-line" style={{ fontFamily: poppins.style.fontFamily, fontWeight: 500, lineHeight: 1.42, color: "#fff", textShadow: "0 0.3cqh 0.9cqh rgba(0,0,0,.5)" }}>
-                  <RichText text={v.text} bold={v.bold} under={v.under} hue={v.hue} mark={mk} />
-                </p>
-              </div>
-            </div>
-          );
-        })()}
 
         {!band && !blank && v && v.kind === "chant" && (
           <div key={fadeKey} className={"flex-1 flex flex-col min-h-0" + fxc} style={fxs}>
