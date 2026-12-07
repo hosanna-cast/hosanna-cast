@@ -1,0 +1,22 @@
+{
+  "name": "hosanna-ecran",
+  "version": "1.0.0",
+  "description": "Hosanna Cast - écran de projection en plein écran sur le projecteur",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win portable",
+    "dist:mac": "electron-builder --mac dmg"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "org.hosanna.ecran",
+    "productName": "Hosanna Ecran",
+    "files": ["main.js", "preload.js", "prompt.html"],
+    "win": { "target": "portable" },
+    "mac": { "target": "dmg" }
+  }
+}

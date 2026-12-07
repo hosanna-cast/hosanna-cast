@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Hosanna Ecran</title>
+<style>body{font:15px system-ui;background:#171717;color:#eee;margin:0;padding:24px}input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #555;background:#0a0a0a;color:#fff;margin:10px 0}button{padding:10px 18px;border:0;border-radius:8px;background:#fbbf24;font-weight:600;cursor:pointer}small{color:#999;display:block;margin-top:12px}#e{color:#f87171}</style>
+<h3 style="margin-top:0">Lien de l'écran de l'église</h3>
+Console › bouton « Écran » › copier le lien (…/display?k=…)
+<input id="u" placeholder="https://votre-site/display?k=XXXX" autofocus>
+<button onclick="go()">Ouvrir l'écran</button> <span id="e"></span>
+<small>Quitter : Ctrl+Maj+Q (Cmd+Maj+Q sur Mac) · Changer le lien : Ctrl+Maj+U</small>
+<script>
+function go(){const v=document.getElementById('u').value.trim();
+ if(!/^https?:\/\/.+\/display\?/.test(v)){document.getElementById('e').textContent='Lien invalide (il doit contenir /display?k=…)';return;}
+ window.hosanna.saveUrl(v);}
+document.getElementById('u').addEventListener('keydown',e=>{if(e.key==='Enter')go();});
+</script>
