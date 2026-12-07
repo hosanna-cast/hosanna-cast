@@ -14,8 +14,9 @@ export default function Display() {
   const tr = useT();
   const [v, setV] = useState(null);
   const [blank, setBlank] = useState(false);
-  const [bgOn, setBgOn] = useState(true);                // fond affiché (true) ou retiré (false : fond noir uni)
-  const [bg, setBg] = useState(null);                     // fond choisi dans l'Administration
+  const [wall, setWall] = useState(false);              // « Fond » : on montre le fond d'écran à la place du contenu
+  const [bg, setBg] = useState(null);                     // fond d'écran (image / couleur) choisi dans l'Administration
+  const [theme, setTheme] = useState(null);               // thème (Rubis, Océan…) choisi dans l'Administration
   const [layout, setLayout] = useState("full");           // « full » plein écran, « band » bandeau en bas (temps de prière, direct)
   const [transparent, setTransparent] = useState(false);  // /display?k=…&transparent=1 : fond transparent, pour OBS / vMix
   const [textColor, setTextColor] = useState("#ffffff");   // couleur du texte
@@ -30,21 +31,26 @@ export default function Display() {
   const [isFs, setIsFs] = useState(false);
   const [hint, setHint] = useState(true);                  // rappel « clic = plein écran », quelques secondes après l'ouverture
 
+  const enterFs = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => {}); };
   const toggleFs = () => {
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
-    else document.documentElement.requestFullscreen?.().catch(() => {});
+    else enterFs();
   };
   useEffect(() => {
     let t;
     const wake = () => { setIdle(false); clearTimeout(t); t = setTimeout(() => setIdle(true), 2500); };
     const onFs = () => setIsFs(!!document.fullscreenElement);
     const onKey = (e) => { if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey) toggleFs(); };
+    // un seul geste (clic ou touche) n'importe où dans la fenêtre : plein écran (les navigateurs l'exigent)
+    const first = () => { if (!new URLSearchParams(location.search).get("transparent")) enterFs(); };
     wake();
+    first();                                            // tentative immédiate (réussit si la fenêtre a été ouverte par un clic de la console)
     const hintTimer = setTimeout(() => setHint(false), 9000);
     window.addEventListener("mousemove", wake);
     window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", first);
     document.addEventListener("fullscreenchange", onFs);
-    return () => { clearTimeout(t); clearTimeout(hintTimer); window.removeEventListener("mousemove", wake); window.removeEventListener("keydown", onKey); document.removeEventListener("fullscreenchange", onFs); };
+    return () => { clearTimeout(t); clearTimeout(hintTimer); window.removeEventListener("mousemove", wake); window.removeEventListener("keydown", onKey); window.removeEventListener("pointerdown", first); document.removeEventListener("fullscreenchange", onFs); };
   }, []);
 
   useEffect(() => {
@@ -64,7 +70,8 @@ export default function Display() {
       // L'écran ne dépend donc plus d'un message passé : recharger la page ne le laisse plus vide.
       if (m.type === "snapshot") {
         setBg(m.bg || null);
-        setBgOn(m.bgOn !== false);
+        setWall(!!m.wall);
+        setTheme(m.theme || null);
         setTextColor(m.textColor || "#ffffff");
         if (m.settings) { const c = mergeSettings(m.settings); setCfg(c); saveSettings(c); }
         setLayout(m.layout === "band" ? "band" : "full");
@@ -75,10 +82,10 @@ export default function Display() {
       if (m.type === "settings") { const c = mergeSettings(m.settings); setCfg(c); saveSettings(c); return; }
       if (m.type === "logo") { setLogo(m.logo || null); saveLogo(m.logo || null); return; }
       if (m.type === "layout") { setLayout(m.mode === "band" ? "band" : "full"); return; }
-      if (m.type === "bgvis") { setBgOn(m.on !== false); return; }
-      if (m.type === "bg") { setBg(m.bg || null); setTextColor(m.textColor || "#ffffff"); return; }
-      if (m.type === "show") { resume.current = { url: null, t: 0 }; setV(m); }   // l'écran noir reste noir : seul « Noir » / Ctrl+E le désactive
-      if (m.type === "update") setV(m);            // changement de version : l'écran noir reste noir
+      if (m.type === "wall") { setWall(!!m.on); return; }
+      if (m.type === "bg") { setBg(m.bg || null); setTheme(m.theme || null); setTextColor(m.textColor || "#ffffff"); return; }
+      if (m.type === "show") { resume.current = { url: null, t: 0 }; setWall(false); setV(m); }   // l'écran noir reste noir : seul « Noir » / Ctrl+E le désactive
+      if (m.type === "update") { setWall(false); setV(m); }            // changement de version : l'écran noir reste noir
       if (m.type === "clear") setV(null);
       if (m.type === "blank") setBlank((b) => (m.on === undefined ? !b : m.on));   // « on » explicite : deux opérateurs ne se contredisent plus
       if (m.type === "media") {                    // commandes de la vidéo envoyées par la console
@@ -125,8 +132,8 @@ export default function Display() {
 
   return (
     <div className="fixed inset-0" style={idle ? { cursor: "none" } : undefined}
-         onClick={() => { unmute(); if (!document.fullscreenElement && !forcedMute && !transparent) toggleFs(); }}>
-      <Screen v={v} blank={blank} bgOn={bgOn} bg={bg} layout={layout} cfg={cfg} logo={logo} textColor={textColor}
+         onClick={unmute}>
+      <Screen v={v} blank={blank} wall={wall} bg={bg} theme={theme} layout={layout} cfg={cfg} logo={logo} textColor={textColor}
               transparent={transparent} txtRef={null} vidRef={vid} resume={resume} forcedMute={forcedMute} report={report} />
       {hint && !isFs && !transparent && (
         <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/70 text-white/70 text-xs px-3 py-1 pointer-events-none select-none">

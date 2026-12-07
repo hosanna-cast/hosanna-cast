@@ -17,19 +17,23 @@ const poppins = Poppins({ subsets: ["latin"], weight: ["500", "600", "700", "800
 export const VIRTUAL_W = 1920, VIRTUAL_H = 1080;   // taille de l'écran virtuel de l'aperçu
 
 export default function Screen({
-  v, blank = false, bgOn = true, bg = null, layout = "full", cfg, logo = null, textColor = "#ffffff",
+  v: vIn, blank = false, wall = false, bg = null, theme = null, layout = "full", cfg, logo = null, textColor = "#ffffff",
   transparent = false, preview = false,
   txtRef, vidRef, resume, forcedMute = false, report = () => {},
 }) {
   const tr = useT();
+  // « Fond » ou « Effacer » : on montre le fond d'écran (l'image), pas le contenu
+  const v = wall ? null : vIn;
   const box = useRef(null);
   const txt = useRef(null);
   const setTxt = (el) => { txt.current = el; if (txtRef) txtRef.current = el; };
 
-  // le « template » (panneau, diagonale, référence, logo) est une mise en page : il reste affiché.
-  // Seul le fond d'écran (dégradé + voile) est retiré par le bouton « Fond ».
-  const themeId = !bg ? DEFAULT_THEME : bg.type === "theme" && THEMES[bg.value] ? bg.value : null;
-  const themed = !!themeId && !transparent && layout !== "band" && !blank && !!v && !v.kind && !v.cols && !!v.ref;
+  // THÈME (Rubis, Océan, Forêt, Nuit, Orchidée) = habillage complet des versets (dégradé, voile, panneau, référence, logo, texte).
+  // FOND D'ÉCRAN (image ou couleur) = ce qu'on voit quand il n'y a rien à projeter (démarrage, « Effacer », bouton « Fond »).
+  const themeId = THEMES[theme] ? theme : DEFAULT_THEME;
+  const themed = !transparent && layout !== "band" && !blank && !!v && !v.kind && !v.cols && !!v.ref;
+  const idleTheme = !transparent && !blank && !v && !bg;          // rien à projeter et pas d'image : le thème seul, jamais un écran noir
+  const plainBg = bg || { type: "theme", value: themeId };        // fond des chants, notes, bandeau… : l'image si elle existe, sinon le thème
 
   // ajuste la taille du texte pour qu'il tienne toujours à l'écran
   useLayoutEffect(() => {
@@ -49,7 +53,7 @@ export default function Screen({
       if (txt.current.scrollHeight <= room) hi = mid; else lo = mid + 1;
     }
     txt.current.style.fontSize = start - 3 * lo + "px";
-  }, [v, blank, layout, cfg, logo, themed, preview]);
+  }, [v, blank, layout, cfg, logo, themed, preview, wall]);
 
   const bandFg = textColor;
   const shadow = "0 0.2cqh 0.8cqh rgba(0,0,0,0.85), 0 0 0.3cqh rgba(0,0,0,0.9)";
@@ -60,7 +64,7 @@ export default function Screen({
   const logoLeft = B.logoSide === "left";
   const logoShownByLayout = band ? bandLogo : (fullLogo && v && v.kind !== "media");
   // logo « fond d'écran » : il disparaît avec le fond
-  const bgLogo = logo && !blank && bgOn && !logoShownByLayout && !themed && !(v && v.kind === "media");
+  const bgLogo = logo && !blank && !logoShownByLayout && !themed && !idleTheme && !(v && v.kind === "media");
   const vAlign = { top: "items-start", center: "items-center", bottom: "items-end" }[F.valign];
   const fadeOn = cfg.fade > 0 && !preview;
   const fadeKey = `${v?.ref}|${v?.page?.i}|${v?.text}|${v?.url}|${layout}|${blank}`;
@@ -70,7 +74,7 @@ export default function Screen({
 
   return (
     <div className={`absolute inset-0 overflow-hidden ${transparent ? "" : "bg-black"} text-white`}
-         style={{ containerType: "size", ...(transparent ? {} : bgStyle(blank || !bgOn ? null : bg)), color: textColor }}>
+         style={{ containerType: "size", ...(transparent ? {} : bgStyle(blank ? null : plainBg)), color: textColor }}>
       <div className={`absolute inset-0 flex flex-col ${band ? "justify-end" : "justify-center"}`}
            style={band ? { padding: "4cqh 6cqw" } : { padding: `${F.padTop}cqh ${F.padX}cqw ${F.padBottom}cqh` }}>
 
@@ -135,9 +139,16 @@ export default function Screen({
           </div>
         )}
 
+        {idleTheme && (
+          <>
+            <VerseBackdrop theme={themeId} />
+            <VerseLogo theme={themeId} logo={logo} />
+          </>
+        )}
+
         {themed && (
           <>
-            <VerseBackdrop theme={themeId} wallpaper={bgOn} />
+            <VerseBackdrop theme={themeId} />
             <VerseLogo theme={themeId} logo={logo} />
             <div key={fadeKey} className={"absolute inset-0" + fxc} style={fxs}>
               <VerseRef theme={themeId} refText={v.ref} version={v.version} pg={pg} font={poppins.style.fontFamily} />

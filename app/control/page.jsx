@@ -11,6 +11,7 @@ import WebImage from "./WebImage";
 import { useAnnoncesUi, AnnoncesAdd, AnnoncesSections, AnnoncesGrid } from "./AnnoncesPanel";
 import { bgStyle } from "./Backgrounds";
 import { ScreenPreview } from "../display/Screen";
+import { openOnSecondScreen } from "@/lib/secondScreen";
 import { useChurch } from "@/lib/church";
 import UserMenu from "./UserMenu";
 import { DEFAULT_SETTINGS, mergeSettings, loadSettings, saveSettings, loadLogo, saveLogo } from "@/lib/displaySettings";
@@ -105,12 +106,13 @@ export default function Control() {
   const [planActive, setPlanActive] = useState(null);      // élément du plan de culte en cours
   const [shown, setShown] = useState(null);               // exactement ce qui est envoyé à l'écran
   const [blank, setBlank] = useState(false);
-  const [bgOn, setBgOn] = useState(true);                   // fond d'écran affiché (true) ou retiré (false : écran noir uni)
+  const [wall, setWall] = useState(false);                  // « Fond » : l'écran montre le fond d'écran (image) à la place du contenu
   const [layout, setLayout] = useState("full");            // « full » = plein écran, « band » = bandeau en bas (temps de prière, direct)
   const [dset, setDset] = useState(DEFAULT_SETTINGS);                 // réglages de l'écran (bandeau / plein écran)
   const [logo, setLogo] = useState(null);                              // logo PNG de l'écran
   const [history, setHistory] = useState([]);
-  const [screenBg, setScreenBg] = useState(null);                       // fond réellement affiché à l'écran
+  const [screenBg, setScreenBg] = useState(null);                       // fond d'écran (image / couleur) réellement appliqué
+  const [screenTheme, setScreenTheme] = useState(null);                   // thème (Rubis, Océan…) réellement appliqué
   const [screenText, setScreenText] = useState(null);                   // couleur du texte à l'écran (null = blanc)
   const [screens, setScreens] = useState([]);              // écrans de projection connectés (présence)
   const [screenOk, setScreenOk] = useState(null);          // l'écran confirme-t-il ce qu'on lui envoie ? null = pas encore su
@@ -147,7 +149,7 @@ export default function Control() {
     if (window.matchMedia("(min-width: 1024px)").matches) searchRef.current?.focus();
   }, [tab]);
 
-  stateRef.current = { shown, live, livePage, slideLive, liveKind, blank, screenBg, screenText, mediaLive, layout, bgOn, dset, logo };
+  stateRef.current = { shown, live, livePage, slideLive, liveKind, blank, screenBg, screenTheme, screenText, mediaLive, layout, wall, dset, logo };
 
   // Plusieurs personnes peuvent piloter le même écran : chaque console reçoit ce que les autres projettent,
   // donc tout le monde voit la même chose à l'écran et ← → repartent du bon endroit.
@@ -165,7 +167,7 @@ export default function Control() {
       if (m.liveKind) setLiveKind(m.liveKind);
       if (m.blank !== undefined) setBlank(m.blank);
       if (m.layout) setLayout(m.layout);
-      if (m.bgOn !== undefined) setBgOn(m.bgOn !== false);
+      if (m.wall !== undefined) setWall(!!m.wall);
       setMediaLive(m.media || null);
     };
     // profils « Chants » et « Annonces » : ils ne voient que leur propre contenu (chants / annonces), le reste s'affiche « écran utilisé »
@@ -183,24 +185,24 @@ export default function Control() {
     let knownScreens = new Set();
     const onRemote = (m) => {
       if (m.type === "helper") { if (m.by?.role === "admin") setHelperIds(m.ids || (m.id ? [m.id] : [])); return; }
-      if (m.type === "bg") { setScreenBg(m.bg || null); setScreenText(m.textColor || null); return; }
+      if (m.type === "bg") { setScreenBg(m.bg || null); setScreenTheme(m.theme || null); setScreenText(m.textColor || null); return; }
       if (m.type === "settings") { const c = mergeSettings(m.settings); setDset(c); saveSettings(c); return; }
       if (m.type === "logo") { setLogo(m.logo || null); saveLogo(m.logo || null); return; }
       // l'écran vient de s'ouvrir : on lui renvoie son fond
       if (m.type === "mediaStatus") { setMediaStatus(m.status); return; }
       if (m.type === "speaker?") { const st = stateRef.current; if (st.shown || st.blank) ch.current?.postMessage({ type: "speakerState", shown: st.shown, blank: st.blank }); return; }
       if (m.type === "bg?" || m.type === "display?") {
-        const { screenBg: b, screenText: t, layout: l, bgOn: bo, dset: ds, logo: lg } = stateRef.current;
-        if (b || t) ch.current?.postMessage({ type: "bg", bg: b, textColor: t });
+        const { screenBg: b, screenTheme: th, screenText: t, layout: l, wall: wl, dset: ds, logo: lg } = stateRef.current;
+        if (b || th || t) ch.current?.postMessage({ type: "bg", bg: b, theme: th, textColor: t });
         ch.current?.postMessage({ type: "settings", settings: ds });
         if (lg) ch.current?.postMessage({ type: "logo", logo: lg });
         if (l && l !== "full") ch.current?.postMessage({ type: "layout", mode: l });
-        if (bo === false) ch.current?.postMessage({ type: "bgvis", on: false });
+        if (wl) ch.current?.postMessage({ type: "wall", on: true });
         if (m.type === "display?") sendSnapshot();      // l'écran vient de s'ouvrir ou de se reconnecter : état complet
         return;
       }
       if (m.type === "layout") { setLayout(m.mode === "band" ? "band" : "full"); return; }
-      if (m.type === "bgvis") { setBgOn(m.on !== false); return; }
+      if (m.type === "wall") { setWall(!!m.on); return; }
       if (chantsOnly && (m.type === "show" || m.type === "update") && hide(m)) {
         setShown(OTHER); setLive(null); setSlideLive(null);
         return;
@@ -209,6 +211,7 @@ export default function Control() {
       const noted = (what, wk) => { if (who) { setLastBy({ ...who, what, wk }); setRPulse(true); setTimeout(() => setRPulse(false), 700); } };
       if (["show", "update", "clear", "blank"].includes(m.type)) synced.current = true;
       if (m.type === "show" || m.type === "update") {
+        setWall(false);
         setShown({ type: m.type, kind: m.kind, ref: m.ref, text: m.text, version: m.version, bold: m.bold, under: m.under, hue: m.hue, next: m.next, page: m.page, cols: m.cols, mediaType: m.mediaType, url: m.url, overlay: m.overlay });
         if (m.r) {
           setLive(m.r); setLivePage(m.page?.i ?? 0); setLiveKind("verse");
@@ -226,7 +229,7 @@ export default function Control() {
       } else if (m.type === "sync?") {
         // quelqu'un vient d'ouvrir la console : on lui dit ce qui est à l'écran
         const st = stateRef.current;
-        if (st.shown || st.blank) ch.current?.postMessage({ type: "state", to: m.by?.id, shown: st.shown, r: st.live, page: st.livePage, s: st.slideLive, media: st.mediaLive, liveKind: st.liveKind, blank: st.blank, layout: st.layout, bgOn: st.bgOn });
+        if (st.shown || st.blank) ch.current?.postMessage({ type: "state", to: m.by?.id, shown: st.shown, r: st.live, page: st.livePage, s: st.slideLive, media: st.mediaLive, liveKind: st.liveKind, blank: st.blank, layout: st.layout, wall: st.wall });
       } else if (m.type === "state" && m.to === me.id) applyState(m);
     };
     ch.current = openScreen(church.token, onRemote, {
@@ -259,7 +262,7 @@ export default function Control() {
       if (!data && church.role === "admin") { const legacy = await migrateLegacy(church.id); if (legacy) data = legacy; }   // reprise unique de l'ancien stockage du navigateur
       if (!data) return;                                  // rien d'enregistré pour l'église : valeurs locales / par défaut
       const a = appliedOf(data.bgs), ds = mergeSettings(data.display);
-      setDset(ds); setLogo(data.logo || null); setScreenBg(a.bg); setScreenText(a.text || null);
+      setDset(ds); setLogo(data.logo || null); setScreenBg(a.bg); setScreenTheme(a.theme || null); setScreenText(a.text || null);
       cacheLocally({ display: ds, logo: data.logo });
     };
     apply();
@@ -269,6 +272,23 @@ export default function Control() {
   const screenUrl = () => `${location.origin}/display?k=${church.token}`;
   const copyObs = () => navigator.clipboard?.writeText(`${screenUrl()}&transparent=1`).then(() => { setCopiedObs(true); setTimeout(() => setCopiedObs(false), 1500); });
   const copyScreen = () => navigator.clipboard?.writeText(screenUrl()).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
+  // « Afficher sur l'appareil » : ouvre l'écran de projection sur le projecteur branché à cet appareil (2ᵉ écran si disponible),
+  // le rouvre / le ferme d'un clic. La fenêtre demande l'état complet à son ouverture : elle n'est jamais vide.
+  const deviceWin = useRef(null);
+  const [deviceOn, setDeviceOn] = useState(false);
+  useEffect(() => {
+    const t = setInterval(() => { const w = deviceWin.current; if (w && w.closed) { deviceWin.current = null; setDeviceOn(false); } }, 1000);
+    return () => clearInterval(t);
+  }, []);
+  const toggleDevice = async () => {
+    const w0 = deviceWin.current;
+    if (w0 && !w0.closed) { w0.close(); deviceWin.current = null; setDeviceOn(false); return; }
+    const url = screenUrl();
+    let w = null;
+    try { w = await openOnSecondScreen(url, "hosanna-display"); } catch {}
+    if (!w) w = window.open(url, "hosanna-display");
+    if (w) { deviceWin.current = w; setDeviceOn(true); w.focus?.(); }
+  };
   // jeton d'écran compromis ou lien partagé trop largement : on en génère un nouveau (les anciens liens cessent de marcher)
   const rotateToken = async () => {
     if (!confirm(tr("pg.confirmRotate"))) return;
@@ -377,7 +397,7 @@ export default function Control() {
     return { ref: refOf(n), text: textOf(n, bb) };
   };
 
-  const flash = () => { synced.current = true; setLastBy(null); setPulse(true); setTimeout(() => setPulse(false), 250); };
+  const flash = () => { synced.current = true; setWall(false); setLastBy(null); setPulse(true); setTimeout(() => setPulse(false), 250); };
 
   // pages d'un passage (un passage long est découpé : voir lib/paginate.js). La longueur d'une page se règle dans l'Administration.
   const pagesOf = (r, bb = bible) => {
@@ -650,6 +670,7 @@ export default function Control() {
     while (end > start && /\s/.test(tx[end - 1])) end--;
     if (end <= start) return setHint(tr("pg.selectWords"));
     const next = field === "hue" ? setColorRange(shown.hue || [], start, end, color) : toggleRange(shown[field] || [], start, end);
+    setWall(false);
     const msg = { ...shown, type: "update", [field]: next };
     ch.current?.postMessage(msg);
     setShown(msg);
@@ -688,12 +709,12 @@ export default function Control() {
     setLastBy(null);
   };
 
-  // fond d'écran affiché / retiré (le texte reste, sur fond noir uni)
+  // « Fond » : l'écran montre le fond d'écran (l'image) ; un second clic (ou un nouveau contenu) revient au contenu
   const toggleBg = () => {
     if (!canProject || isOrateur) return;
-    const on = !bgOn;
-    setBgOn(on);
-    ch.current?.postMessage({ type: "bgvis", on });
+    const on = !wall;
+    setWall(on);
+    ch.current?.postMessage({ type: "wall", on });
   };
 
   // ───── plan de culte (Supabase, partagé entre appareils) ─────
@@ -1111,7 +1132,7 @@ export default function Control() {
         <aside className="order-1 lg:order-3 lg:sticky lg:top-6">
           <div className={`relative aspect-video w-full sm:w-3/4 sm:mx-auto rounded-xl bg-black border overflow-hidden transition-all duration-300 ${pulse ? "border-green-400 shadow-[0_0_0_3px_rgba(74,222,128,0.35)]" : rPulse ? "border-sky-400 shadow-[0_0_0_3px_rgba(56,189,248,0.4)]" : "border-neutral-700"}`}>
             {/* même rendu que l'écran de projection (app/display/Screen.jsx), réduit */}
-            <ScreenPreview v={shown && shown.kind !== "other" ? shown : null} blank={blank} bgOn={bgOn} bg={screenBg} layout={layout}
+            <ScreenPreview v={shown && shown.kind !== "other" ? shown : null} blank={blank} wall={wall} bg={screenBg} theme={screenTheme} layout={layout}
               cfg={dset} logo={logo} textColor={screenText || "#ffffff"} txtRef={shown?.kind === "chant" ? undefined : previewTxt} />
             <span className={`hidden sm:block absolute top-2 ${dset.top.side === "left" ? "right-3" : "left-3"} text-xs ${blank ? "text-neutral-400" : shown ? "text-green-400" : "text-neutral-500"}`}>
               {blank ? tr("scr.black") : shown ? tr("scr.live") : tr("pg.nothing")}
@@ -1180,13 +1201,20 @@ export default function Control() {
 
           {tab !== "annonces" && !isOrateur && (
           <div className="mt-2 lg:mt-3 grid grid-cols-3 gap-1 rounded-lg bg-neutral-800 p-1" role="group" aria-label={tr("pg.layoutAria")}>
-            <button onClick={toggleBg} disabled={!canProject} aria-pressed={bgOn} title={bgOn ? tr("scr.bgHide") : tr("scr.bgShow")}
-              className={`rounded-md py-1.5 text-sm transition duration-100 active:scale-95 disabled:opacity-40 disabled:pointer-events-none border ${bgOn ? "border-sky-400/60 bg-sky-400/15 text-sky-200" : "border-neutral-600 text-neutral-400 hover:bg-neutral-700 line-through"}`}>{tr("scr.bg")}</button>
+            <button onClick={toggleBg} disabled={!canProject} aria-pressed={wall} title={wall ? tr("scr.bgHide") : tr("scr.bgShow")}
+              className={`rounded-md py-1.5 text-sm transition duration-100 active:scale-95 disabled:opacity-40 disabled:pointer-events-none border ${wall ? "border-sky-400/60 bg-sky-400/15 text-sky-200" : "border-neutral-600 text-neutral-300 hover:bg-neutral-700"}`}>{tr("scr.bg")}</button>
             {[["full", tr("scr.layoutFull")], ["band", tr("scr.layoutBand")]].map(([k, l]) => (
               <button key={k} onClick={() => setLayoutMode(k)} disabled={!canProject} aria-pressed={layout === k}
                 className={`rounded-md py-1.5 text-sm transition duration-100 active:scale-95 disabled:opacity-40 disabled:pointer-events-none ${layout === k ? "bg-amber-400 text-black font-medium" : "text-neutral-300 hover:bg-neutral-700"}`}>{l}</button>
             ))}
           </div>
+          )}
+
+          {tab !== "annonces" && (
+            <button onClick={toggleDevice} aria-pressed={deviceOn} title={tr("scr.deviceTip")}
+              className={`mt-2 w-full rounded-lg py-2 text-sm font-medium transition duration-100 active:scale-95 ${deviceOn ? "bg-green-600 hover:bg-green-500 text-white" : "bg-amber-400 hover:bg-amber-300 text-black"}`}>
+              🖥️ {deviceOn ? tr("scr.deviceHide") : tr("scr.deviceShow")}
+            </button>
           )}
 
           {tab !== "annonces" && <div className="hidden lg:flex mt-4 flex-col items-center gap-2.5 text-xs xl:text-sm text-neutral-400">

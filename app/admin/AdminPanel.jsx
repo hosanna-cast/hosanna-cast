@@ -6,6 +6,7 @@ import { useT, useLocale, useSetLocale } from "@/lib/i18n/client";
 import { LOCALES, LOCALE_IDS, makeT } from "@/lib/i18n";
 import { fetchChurchSettings, saveChurchSettings, saveChurchSettingsSoon, migrateLegacy, appliedOf, watchChurchSettings, cacheLocally } from "@/lib/churchSettings";
 import { openScreen } from "@/lib/screen";
+import { ScreenPreview } from "../display/Screen";
 import Backgrounds, { MAX_BG, DEFAULT_TEXT, bgStyle } from "../control/Backgrounds";
 import { THEME_BG, THEMES, DEFAULT_THEME, sameBg } from "@/lib/verseThemes";
 import DisplaySettings from "../control/DisplaySettings";
@@ -14,6 +15,8 @@ import { DEFAULT_SETTINGS, mergeSettings, resizeLogo, LOGO_MAX, LIMITS } from "@
 const card = "rounded-xl bg-neutral-800/60 border border-neutral-700 p-4";
 const field = "rounded-lg bg-neutral-900 border border-neutral-600 px-3 py-2 text-sm outline-none focus:border-amber-400 w-full";
 const select = "rounded-lg bg-neutral-800 border border-neutral-600 px-2 py-1.5 text-sm outline-none focus:border-amber-400";
+
+const SAMPLE_VERSE = { ref: "Jean 3:16", version: "LSG", text: "Car Dieu a tant aimé le monde qu'il a donné son Fils unique, afin que quiconque croit en lui ne périsse point, mais qu'il ait la vie éternelle." };
 
 export default function AdminPanel({ churchName, churchId, token, defaultLocale = "fr" }) {
   const t = useT();
@@ -34,10 +37,10 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
   const [textColor, setTextColor] = useState(DEFAULT_TEXT);           // couleur du texte choisie (brouillon)
   const [logo, setLogo] = useState(null);                             // logo choisi (brouillon)
   const [topLogo, setTopLogo] = useState(DEFAULT_SETTINGS.top);       // position / taille du logo (brouillon)
-  const [applied, setApplied] = useState({ bg: null, text: DEFAULT_TEXT, logo: null });   // ce qui est vraiment sur l'écran
+  const [applied, setApplied] = useState({ bg: null, theme: null, text: DEFAULT_TEXT, logo: null });   // ce qui est vraiment sur l'écran
   const [dset, setDset] = useState(DEFAULT_SETTINGS);
   const dsetRef = useRef(DEFAULT_SETTINGS);
-  const appliedRef = useRef({ bg: null, text: DEFAULT_TEXT, logo: null });
+  const appliedRef = useRef({ bg: null, theme: null, text: DEFAULT_TEXT, logo: null });
   const scr = useRef(null);
   const bgsRef = useRef({});                                     // dernier état enregistré { slots, active, textColor, applied }
   const logoRef = useRef(null);
@@ -48,9 +51,9 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
     const saved = data?.bgs || {};
     const slots = Array.from({ length: MAX_BG }, (_, i) => saved?.slots?.[i] || null);
     const ap = { ...appliedOf(saved), logo: data?.logo || null };
-    const th = THEMES[saved?.theme] ? saved.theme : null;
+    const th = THEMES[saved?.theme] ? saved.theme : (THEMES[ap.theme] ? ap.theme : null);
     themeRef.current = th; setBgTheme(th);
-    bgsRef.current = { slots, active: slots[saved?.active] ? saved.active : -1, theme: th, textColor: saved?.textColor || DEFAULT_TEXT, applied: { bg: ap.bg, text: ap.text } };
+    bgsRef.current = { slots, active: slots[saved?.active] ? saved.active : -1, theme: th, textColor: saved?.textColor || DEFAULT_TEXT, applied: { bg: ap.bg, theme: ap.theme, text: ap.text } };
     logoRef.current = ap.logo;
     setBgs(slots); setBgActive(bgsRef.current.active); setTextColor(bgsRef.current.textColor);
     appliedRef.current = ap; setApplied(ap); setLogo(ap.logo);
@@ -64,7 +67,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
       // l'écran vient de s'ouvrir et demande son fond, la couleur du texte et ses réglages (ce qui est appliqué, pas le brouillon)
       if (m.type === "bg?" || m.type === "display?") {
         const a = appliedRef.current;
-        scr.current?.postMessage({ type: "bg", bg: a.bg, textColor: a.text });
+        scr.current?.postMessage({ type: "bg", bg: a.bg, theme: a.theme, textColor: a.text });
         scr.current?.postMessage({ type: "settings", settings: dsetRef.current });
         if (a.logo) scr.current?.postMessage({ type: "logo", logo: a.logo });
       }
@@ -77,17 +80,18 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
 
   // fonds préparés : enregistrés pour toute l'église (un seul envoi, les images sont déjà réduites)
   const persist = (slots, active, tc, ap) => {
-    const next = { slots, active, theme: themeRef.current, textColor: tc, applied: { bg: ap.bg, text: ap.text } };
+    const next = { slots, active, theme: themeRef.current, textColor: tc, applied: { bg: ap.bg, theme: ap.theme, text: ap.text } };
     bgsRef.current = next;
     saveChurchSettings(churchId, { bgs: next }).then((err) => { if (err) setMsg(t("admin.saveFail", { msg: err.message })); });
     return true;
   };
-  const draftBg = bgTheme ? THEME_BG[bgTheme] : (bgs[bgActive] || null);
+  const draftBg = bgs[bgActive] || null;                       // fond d'écran (image / couleur)
+  const draftTheme = bgTheme || null;                           // thème
   const dirtyRef = useRef(false);
-  const dirty = !sameBg(draftBg, applied.bg) || textColor !== applied.text || logo !== applied.logo || topLogo.side !== dset.top.side || topLogo.size !== dset.top.size;
+  const dirty = !sameBg(draftBg, applied.bg) || draftTheme !== (applied.theme || null) || textColor !== applied.text || logo !== applied.logo || topLogo.side !== dset.top.side || topLogo.size !== dset.top.size;
   dirtyRef.current = dirty;
-  const pickBg = (i) => { themeRef.current = null; setBgTheme(null); setBgActive(i); persist(bgs, i, textColor, appliedRef.current); };
-  const pickTheme = (id) => { themeRef.current = id; setBgTheme(id); setBgActive(-1); persist(bgs, -1, textColor, appliedRef.current); };
+  const pickBg = (i) => { setBgActive(i); persist(bgs, i, textColor, appliedRef.current); };
+  const pickTheme = (id) => { themeRef.current = id; setBgTheme(id); persist(bgs, bgActive, textColor, appliedRef.current); };
   const setBgSlot = (i, bg) => { const slots = bgs.map((x, k) => (k === i ? bg : x)); setBgs(slots); persist(slots, bgActive, textColor, appliedRef.current); };
   const removeBg = (i) => {
     const slots = bgs.map((x, k) => (k === i ? null : x)); const act = bgActive === i ? -1 : bgActive;
@@ -98,9 +102,9 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
   // « Appliquer » : n'envoie à l'écran que ce qui a changé (fond, texte, logo)
   const applyAll = () => {
     const prev = appliedRef.current;
-    const next = { bg: draftBg, text: textColor, logo };
+    const next = { bg: draftBg, theme: draftTheme, text: textColor, logo };
     if (!persist(bgs, bgActive, textColor, next)) return;
-    if (!sameBg(next.bg, prev.bg) || next.text !== prev.text) scr.current?.postMessage({ type: "bg", bg: next.bg, textColor: next.text });
+    if (!sameBg(next.bg, prev.bg) || next.theme !== (prev.theme || null) || next.text !== prev.text) scr.current?.postMessage({ type: "bg", bg: next.bg, theme: next.theme, textColor: next.text });
     if (next.logo !== prev.logo) { logoRef.current = next.logo; cacheLocally({ logo: next.logo }); saveChurchSettings(churchId, { logo: next.logo }).then((err) => err && setMsg(t("admin.saveFail", { msg: err.message }))); scr.current?.postMessage({ type: "logo", logo: next.logo }); }
     if (topLogo.side !== dsetRef.current.top.side || topLogo.size !== dsetRef.current.top.size) changeSettings(mergeSettings({ ...dsetRef.current, top: topLogo }));
     appliedRef.current = next; setApplied(next);
@@ -108,7 +112,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
   // « Annuler » : revient à ce qui est affiché sur l'écran
   const resetDraft = () => {
     const a = appliedRef.current;
-    const th = a.bg?.type === "theme" && THEMES[a.bg.value] ? a.bg.value : null;
+    const th = THEMES[a.theme] ? a.theme : null;
     themeRef.current = th; setBgTheme(th);
     setBgActive(bgs.findIndex((x) => x && x === a.bg)); setTextColor(a.text); setLogo(a.logo); setTopLogo(dsetRef.current.top);
   };
@@ -357,9 +361,15 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
           </div>
           <div className="mt-4 pt-3 border-t border-neutral-700">
             <div className="text-sm font-medium mb-2">{t("admin.preview.title")}</div>
-            <div className="relative aspect-video w-full max-w-md rounded-lg overflow-hidden border border-neutral-600 bg-black" style={bgStyle(draftBg || THEME_BG[DEFAULT_THEME])}>
-              <span className="absolute inset-0 flex items-center justify-center text-center font-bold text-lg px-4 select-none" style={{ color: textColor }}>{t("admin.preview.text")}</span>
-              {logo && <img src={logo} alt="" draggable={false} className="absolute object-contain pointer-events-none select-none" style={{ top: "2%", [topLogo.side === "left" ? "left" : "right"]: "2%", maxWidth: `${13 * topLogo.size / 100}%`, maxHeight: `${23 * topLogo.size / 100}%` }} />}
+            <div className="grid gap-3 sm:grid-cols-2 max-w-2xl">
+              {[["verse", t("admin.preview.verse")], ["idle", t("admin.preview.idle")]].map(([k, label]) => (
+                <div key={k}>
+                  <div className="text-xs text-neutral-400 mb-1">{label}</div>
+                  <div className="relative aspect-video w-full rounded-lg overflow-hidden border border-neutral-600 bg-black">
+                    <ScreenPreview v={k === "verse" ? SAMPLE_VERSE : null} bg={draftBg} theme={draftTheme} layout="full" cfg={{ ...dset, top: topLogo }} logo={logo} textColor={textColor} />
+                  </div>
+                </div>
+              ))}
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <button type="button" onClick={applyAll} disabled={!dirty}

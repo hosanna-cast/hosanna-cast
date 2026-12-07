@@ -56,7 +56,7 @@ export default function Backgrounds({ slots, active, onPick, onSet, onRemove, te
           <div className="text-sm font-medium mb-2">{t("theme.title")}</div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {THEME_IDS.map((id) => {
-              const on = theme ? theme === id : active < 0 && id === DEFAULT_THEME;
+              const on = (theme || DEFAULT_THEME) === id;
               return (
                 <button key={id} type="button" onClick={() => onTheme(id)} aria-pressed={on}
                   className={`text-left rounded-lg border-2 overflow-hidden transition duration-100 active:scale-95 ${on ? "border-amber-400" : "border-neutral-600 hover:border-neutral-400"}`}>
@@ -69,7 +69,8 @@ export default function Backgrounds({ slots, active, onPick, onSet, onRemove, te
               );
             })}
           </div>
-          <div className="text-xs text-neutral-500 mt-3 mb-1">{t("theme.orOwn")}</div>
+          <div className="text-sm font-medium mt-4 mb-1">{t("theme.wallTitle")}</div>
+          <div className="text-xs text-neutral-500 mb-2">{t("theme.orOwn")}</div>
         </div>
       )}
       <div className="grid grid-cols-3 gap-3">
