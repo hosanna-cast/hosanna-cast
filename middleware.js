@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
 
-// Rafraîchit la session et protège /control, /admin et /onboarding
+// Rafraîchit la session et protège /control, /admin, /onboarding, /change-password et /reset-password
 export async function middleware(req) {
   let res = NextResponse.next({ request: req });
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
@@ -26,4 +26,4 @@ export async function middleware(req) {
   return res;
 }
 
-export const config = { matcher: ["/control/:path*", "/admin/:path*", "/onboarding", "/change-password"] };
+export const config = { matcher: ["/control/:path*", "/admin/:path*", "/onboarding", "/change-password", "/reset-password"] };

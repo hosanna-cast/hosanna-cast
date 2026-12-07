@@ -1,0 +1,32 @@
+MOT DE PASSE OUBLIÉ — mise en place (une seule fois)
+
+Parcours : Connexion → « Mot de passe oublié ? » → email → lien reçu → page /reset-password
+(nouveau mot de passe + confirmation) → connecté, les autres appareils sont déconnectés.
+
+1) Supabase → Authentication → URL Configuration
+   - Site URL : https://VOTRE-DOMAINE (le site déployé sur Vercel)
+   - Redirect URLs : ajouter
+        https://VOTRE-DOMAINE/auth/callback
+        http://localhost:3000/auth/callback        (pour tester en local)
+   Sans cette liste, Supabase refuse la redirection et le lien ne marche pas.
+
+2) (Recommandé) Supabase → Authentication → Email Templates → « Reset Password »
+   Remplacer le lien par celui-ci : il fonctionne aussi quand le lien est ouvert sur un autre
+   téléphone / navigateur que celui où la demande a été faite :
+
+   <h2>Nouveau mot de passe</h2>
+   <p><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery">Choisir un nouveau mot de passe</a></p>
+
+   (Sans ce changement, le lien par défaut marche s'il est ouvert dans le même navigateur.)
+
+3) (Recommandé) Brancher votre propre SMTP : Authentication → SMTP Settings.
+   L'envoi d'emails fourni par défaut par Supabase est très limité et réservé aux tests.
+
+4) Réglages utiles dans Authentication : durée de validité du lien, longueur minimale du mot de passe (8 ou plus).
+
+Côté code (déjà fait) :
+ - app/login/page.jsx : lien « Mot de passe oublié ? », réponse identique que l'email existe ou non, délai de 60 s avant renvoi
+ - app/auth/callback/route.js : échange du lien contre une session, redirection uniquement vers une page du site
+ - app/reset-password/page.jsx : nouveau mot de passe + confirmation (accessible seulement avec une session valide)
+ - middleware.js : /reset-password protégé
+ - app/api/auth/change-password/route.js : 8 à 72 caractères, lève l'obligation de changer le mot de passe provisoire

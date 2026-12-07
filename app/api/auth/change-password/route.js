@@ -15,6 +15,7 @@ export async function POST(req) {
   const b = await req.json().catch(() => ({}));
   const password = String(b.password || "");
   if (password.length < 8) return fail(t("api.passwordShort"));
+  if (password.length > 72) return fail(t("api.passwordLong"));      // limite de Supabase
 
   const admin = createAdminClient();
   if (!admin) return fail(t("api.keyMissing"), 500);
