@@ -57,7 +57,7 @@ export default function KeyPoint({ note, autoTitle, liveKey, canProject, onKeepP
                 const live = liveKey === k;
                 if (editing === k) return (
                   <li key={k} className="flex items-start gap-1.5 rounded-lg border border-neutral-500 px-2 py-1.5">
-                    <SpellArea autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} rows={2}
+                    <SpellArea bare autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} rows={2}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); saveEdit(); }
                         else if (e.key === "Escape") setEditing(null);

@@ -1,12 +1,125 @@
 "use client";
-import { forwardRef } from "react";
-import { useLocale } from "@/lib/i18n/client";
+import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
+import { useLocale, useT } from "@/lib/i18n/client";
 
-// <textarea> avec correcteur orthographique : souligne les fautes (clic droit = suggestions),
-// dans la langue de l'interface (fr / en), avec majuscule automatique en début de phrase.
-// S'utilise exactement comme un <textarea>.
-const SpellArea = forwardRef(function SpellArea(props, ref) {
+// <textarea> avec correcteur orthographique intégré au site (dictionnaires Hunspell français / anglais, hors ligne).
+// Il ne dépend pas des réglages du navigateur : les mots inconnus sont listés sous le champ avec des propositions.
+// Un clic sur une proposition remplace le mot ; ✕ l'ajoute à ton dictionnaire personnel (noms propres, etc.).
+// S'utilise comme un <textarea>. Prop `bare` : pas de liste sous le champ (champs en ligne, où elle gênerait la mise en page).
+
+const LS_KEY = "hosanna.spell.ignore";
+const WORD = /[\p{L}\p{M}]+(?:['’-][\p{L}\p{M}]+)*/gu;
+const MAX_SHOWN = 8;
+const MAX_SUGGEST = 4;
+
+const readIgnored = () => { try { return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); } catch { return []; } };
+const saveIgnored = (w) => { try { localStorage.setItem(LS_KEY, JSON.stringify([...new Set([...readIgnored(), w])])); } catch {} };
+
+// Un seul chargement par langue, partagé par tous les champs de la page
+const loaders = {};
+function loadSpeller(lang) {
+  if (!loaders[lang]) {
+    const get = (ext) => fetch(`/dict/${lang}.${ext}`).then((r) => { if (!r.ok) throw new Error(`dict ${lang}.${ext}`); return r.text(); });
+    loaders[lang] = Promise.all([import("nspell"), get("aff"), get("dic")])
+      .then(([mod, aff, dic]) => {
+        const sp = (mod.default || mod)(aff, dic);
+        readIgnored().forEach((w) => sp.add(w));
+        return sp;
+      })
+      .catch((e) => { delete loaders[lang]; throw e; });
+  }
+  return loaders[lang];
+}
+
+function wordOk(sp, w) {
+  if (w.length < 2) return true;
+  if (w === w.toUpperCase() && w.length <= 6) return true;          // sigles (ADN, TGV…)
+  if (sp.correct(w)) return true;
+  const n = w.replace(/’/g, "'");
+  if (n !== w && sp.correct(n)) return true;
+  if (/['-]/.test(n)) {                                             // l'église, c'est-à-dire : on vérifie chaque morceau
+    const parts = n.split(/(['-])/);
+    for (let i = 0; i < parts.length; i += 2) {
+      const p = parts[i];
+      if (p.length < 2) continue;
+      if (parts[i + 1] === "'" && p.length <= 6) continue;          // élision : l', d', qu', jusqu'…
+      if (!sp.correct(p)) return false;
+    }
+    return true;
+  }
+  return false;
+}
+
+function findMistakes(sp, text) {
+  const seen = new Set();
+  const out = [];
+  for (const m of text.matchAll(WORD)) {
+    const w = m[0];
+    if (seen.has(w)) continue;
+    seen.add(w);
+    if (!wordOk(sp, w)) { out.push({ w, sug: [] }); if (out.length >= MAX_SHOWN) break; }
+  }
+  for (const o of out) { try { o.sug = sp.suggest(o.w).slice(0, MAX_SUGGEST); } catch {} }
+  return out;
+}
+
+const SpellArea = forwardRef(function SpellArea({ bare, onFocus, ...props }, ref) {
   const locale = useLocale();
-  return <textarea ref={ref} spellCheck lang={locale} autoCorrect="on" autoCapitalize="sentences" {...props} />;
+  const tr = useT();
+  const el = useRef(null);
+  const [active, setActive] = useState(false);
+  const [mistakes, setMistakes] = useState([]);
+  const [tick, setTick] = useState(0);
+  const value = typeof props.value === "string" ? props.value : "";
+
+  const setRef = (node) => { el.current = node; if (typeof ref === "function") ref(node); else if (ref) ref.current = node; };
+
+  useEffect(() => {
+    if (bare || !active) return;
+    let stop = false;
+    const id = setTimeout(async () => {
+      try {
+        const sp = await loadSpeller(locale);
+        if (!stop) setMistakes(findMistakes(sp, value));
+      } catch { if (!stop) setMistakes([]); }          // dictionnaire introuvable : on n'affiche rien plutôt que de gêner
+    }, 500);
+    return () => { stop = true; clearTimeout(id); };
+  }, [value, locale, active, bare, tick]);
+
+  // Écrit dans le champ comme si la personne avait tapé (le onChange du parent est appelé normalement)
+  const setValue = useCallback((v) => {
+    const node = el.current;
+    if (!node) return;
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(node, v);
+    node.dispatchEvent(new Event("input", { bubbles: true }));
+  }, []);
+
+  const replace = (w, s) => setValue(value.replace(WORD, (m) => (m === w ? s : m)));
+  const ignore = (w) => { saveIgnored(w); loadSpeller(locale).then((sp) => { sp.add(w); setTick((n) => n + 1); }).catch(() => {}); };
+
+  if (bare) return <textarea ref={setRef} spellCheck lang={locale} autoCorrect="on" autoCapitalize="sentences" onFocus={onFocus} {...props} />;
+
+  return (
+    <>
+      <textarea ref={setRef} spellCheck={false} lang={locale} autoCorrect="on" autoCapitalize="sentences"
+        onFocus={(e) => { setActive(true); onFocus?.(e); }} {...props} />
+      {mistakes.length > 0 && (
+        <div className="mt-1 flex flex-wrap gap-1 text-xs text-left font-sans font-normal">
+          {mistakes.map(({ w, sug }) => (
+            <span key={w} className="inline-flex items-center gap-1.5 rounded-md bg-red-500/10 border border-red-500/30 px-1.5 py-0.5">
+              <span className="text-red-300 line-through decoration-red-400/70">{w}</span>
+              {sug.map((s) => (
+                <button key={s} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => replace(w, s)}
+                  className="text-amber-300 hover:text-amber-200 hover:underline">{s}</button>
+              ))}
+              <button type="button" title={tr("spell.ignore")} aria-label={tr("spell.ignore")}
+                onMouseDown={(e) => e.preventDefault()} onClick={() => ignore(w)}
+                className="text-neutral-500 hover:text-white">✕</button>
+            </span>
+          ))}
+        </div>
+      )}
+    </>
+  );
 });
 export default SpellArea;

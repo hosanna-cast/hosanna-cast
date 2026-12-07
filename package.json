@@ -4,19 +4,23 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node scripts/get-bible.mjs",
+    "prebuild": "node scripts/get-bible.mjs && node scripts/copy-dicts.mjs",
     "build": "next build",
     "start": "next start",
     "bible": "node scripts/get-bible.mjs",
-    "yv:check": "node scripts/yv-check.mjs"
+    "yv:check": "node scripts/yv-check.mjs",
+    "predev": "node scripts/copy-dicts.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.45.0",
     "adm-zip": "^0.5.16",
+    "dictionary-en": "^3.2.0",
+    "dictionary-fr": "^3.0.0",
     "mammoth": "^1.8.0",
     "minisearch": "^7.1.0",
     "next": "^15.5.0",
+    "nspell": "^2.1.5",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
