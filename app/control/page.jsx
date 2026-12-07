@@ -1039,7 +1039,7 @@ export default function Control() {
         </section>
         ) : (
         <section className="min-w-0">
-          <input ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)}
+          <input ref={searchRef} spellCheck lang={locale} autoCorrect="on" value={q} onChange={(e) => setQ(e.target.value)}
             onFocus={() => {
               setTyping(true);
               // téléphone : on remonte le champ en haut pour que les résultats restent au-dessus du clavier
