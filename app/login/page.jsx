@@ -37,6 +37,7 @@ export default function Login() {
       const { error } = await createClient().auth.resetPasswordForEmail(f.email.trim(), { redirectTo: `${location.origin}/auth/callback?next=/reset-password` });
       setBusy(false);
       if (error && error.status === 429) return setMsg(t("login.resetWait"));
+      if (error && error.status >= 500) return setMsg(t("login.resetFail"));    // l'email n'a pas pu partir (SMTP) : on ne fait pas croire que c'est envoyé
       setInfo(t("login.resetSent"));                  // même réponse que l'email existe ou non (on ne révèle pas qui a un compte)
       setWait(60);
       return;
