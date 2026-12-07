@@ -32,7 +32,9 @@ export default function Screen({
   // FOND D'ÉCRAN (image ou couleur) = ce qu'on voit quand il n'y a rien à projeter (démarrage, « Effacer », bouton « Fond »).
   const themeId = THEMES[theme] ? theme : DEFAULT_THEME;
   const themed = !transparent && layout !== "band" && !blank && !!v && !v.kind && !v.cols && !!v.ref;
-  const idleTheme = !transparent && !blank && !v && !bg;          // rien à projeter et pas d'image : le thème seul, jamais un écran noir
+  // « Fond » (wall) : UNIQUEMENT le fond d'écran (image / couleur) en plein écran. Ni panneau du thème, ni logo, ni verset.
+  // Si aucun fond d'écran n'est appliqué, on montre le simple dégradé du thème (sans panneau ni logo), jamais un écran noir.
+  const idleTheme = !transparent && !blank && !wall && !v && !bg;  // rien à projeter et pas d'image : le thème seul, jamais un écran noir
   const plainBg = bg || { type: "theme", value: themeId };        // fond des chants, notes, bandeau… : l'image si elle existe, sinon le thème
 
   // ajuste la taille du texte pour qu'il tienne toujours à l'écran
@@ -64,7 +66,7 @@ export default function Screen({
   const logoLeft = B.logoSide === "left";
   const logoShownByLayout = band ? bandLogo : (fullLogo && v && v.kind !== "media");
   // logo « fond d'écran » : il disparaît avec le fond
-  const bgLogo = logo && !blank && !logoShownByLayout && !themed && !idleTheme && !(v && v.kind === "media");
+  const bgLogo = logo && !blank && !wall && !logoShownByLayout && !themed && !idleTheme && !(v && v.kind === "media");
   const vAlign = { top: "items-start", center: "items-center", bottom: "items-end" }[F.valign];
   const fadeOn = cfg.fade > 0 && !preview;
   const fadeKey = `${v?.ref}|${v?.page?.i}|${v?.text}|${v?.url}|${layout}|${blank}`;

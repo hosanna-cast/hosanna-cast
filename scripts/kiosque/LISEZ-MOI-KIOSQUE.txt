@@ -1,0 +1,68 @@
+HOSANNA CAST - ECRAN DE PROJECTION EN PLEIN ECRAN, SANS AUCUN CLIC
+===================================================================
+
+Pourquoi un lanceur ?
+Chrome interdit le plein ecran sans geste de l'utilisateur DANS la fenetre concernee. Quand la console
+ouvre la fenetre du projecteur, le clic est fait dans la console : la delegation par postMessage n'est pas
+fiable. Le mode "kiosque" de Chrome n'a pas cette restriction : c'est le navigateur qui est lance deja en
+plein ecran, sur l'ecran choisi. Aucun clic, aucun reglage a accorder.
+
+Pourquoi pas une PWA ou Electron ?
+- PWA (display: fullscreen) : s'ouvre sur l'ecran ou on l'a fermee la derniere fois, il faut la deplacer a la
+  main au debut ; moins fiable pour viser le projecteur.
+- Electron : fonctionne tres bien mais demande de le construire, le signer et le mettre a jour. Inutile ici.
+- Raccourci kiosque : rien a installer en plus de Chrome, un double-clic, positionne sur le projecteur. Retenu.
+
+
+1) Recuperer le lien de l'eglise
+--------------------------------
+Console > bouton "Ecran" > copier le lien. Il ressemble a :
+    https://votre-site.example/display?k=XXXXXXXX
+(Ne le partage pas : quiconque a ce lien peut afficher l'ecran de projection.)
+
+
+2) WINDOWS
+----------
+Fichiers : hosanna-ecran-windows.bat + hosanna-ecran.ps1  (a garder dans le MEME dossier)
+a. Clic droit sur hosanna-ecran-windows.bat > Modifier. Remplace la valeur de URL par le lien de l'eglise.
+   Enregistre.
+b. Branche le projecteur (Windows + P > "Etendre").
+c. Double-clique hosanna-ecran-windows.bat. L'ecran s'ouvre en plein ecran sur le projecteur.
+d. Fermer : Alt+F4.
+Le script cherche Chrome (sinon Edge) et choisit tout seul le premier ecran qui n'est pas l'ecran principal.
+Si Windows bloque le .ps1 : le .bat l'appelle deja avec -ExecutionPolicy Bypass, rien a changer.
+
+Lancer au demarrage de l'ordinateur : Windows + R > shell:startup > y glisser un raccourci vers le .bat.
+
+
+3) macOS
+--------
+Fichier : hosanna-ecran-mac.command
+a. Ouvre-le avec TextEdit et remplace la valeur de URL par le lien de l'eglise.
+b. Dans Terminal, une seule fois :   chmod +x hosanna-ecran-mac.command
+c. Branche le projecteur (Reglages Systeme > Moniteurs : ne PAS activer la recopie video, utiliser "Etendre").
+d. Double-clique hosanna-ecran-mac.command. (Premiere fois : clic droit > Ouvrir, puis confirmer.)
+e. Fermer : Cmd+Q.
+Reglage requis : Reglages Systeme > Bureau et Dock > "Les ecrans ont des Spaces distincts" = active (c'est la
+valeur par defaut), sinon le plein ecran peut recouvrir les deux ecrans.
+
+
+4) Si la fenetre s'ouvre sur le mauvais ecran
+---------------------------------------------
+- Verifie que le projecteur est en mode "Etendre" et non "Dupliquer".
+- Windows : dans hosanna-ecran.ps1, remplace la ligne qui definit $cible par
+      $cible = $ecrans | Select-Object -Index 1     (2e ecran de la liste)
+  ou impose la position a la main : ajoute  --window-position=1980,60  (1980 = largeur de l'ecran principal + 60).
+- macOS : dans le .command, remplace la ligne  [ -z "$POS" ] && POS="0,0"  par  POS="1920,0"  (largeur de l'ecran principal).
+
+5) Diagnostic
+-------------
+Ajoute &debug=1 au lien (/display?k=...&debug=1) : un cadre vert en haut a gauche de l'ecran affiche ce que
+l'ecran a reellement recu (wall, blank, verset, fond d'ecran, theme, couleur du texte).
+
+Notes
+-----
+- Un profil Chrome separe est cree (HosannaDisplay) : il garde le cache de l'ecran, sans toucher a ton Chrome habituel.
+- Les videos avec son demarrent sans clic (option --autoplay-policy).
+- Ces scripts n'ont pas pu etre testes sur un projecteur reel dans l'environnement de preparation : fais un essai
+  avant le culte.

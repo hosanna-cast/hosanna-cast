@@ -29,6 +29,7 @@ export default function Display() {
   useWakeLock(true);                                       // l'écran de projection ne se met jamais en veille
   const [idle, setIdle] = useState(false);                 // souris immobile : le curseur disparaît (il ne traîne pas sur la projection)
   const [isFs, setIsFs] = useState(false);
+  const [debug, setDebug] = useState(false);              // /display?k=…&debug=1 : affiche ce que l'écran a reçu (wall, bg, thème)
   const [hint, setHint] = useState(true);                  // rappel « clic = plein écran », quelques secondes après l'ouverture
 
   // plein écran : on réessaie pendant le même clic (le 1er essai peut tomber avant que la fenêtre ait le focus)
@@ -66,6 +67,7 @@ export default function Display() {
     // /display?k=<jeton> : le jeton est dans le lien « Écran » de la console (copiable pour un autre appareil)
     const qs = new URLSearchParams(window.location.search);
     const token = qs.get("k");
+    setDebug(qs.get("debug") === "1");
     if (qs.get("transparent") === "1") {
       setTransparent(true);
       document.documentElement.style.background = "transparent";
@@ -147,6 +149,12 @@ export default function Display() {
          onClick={unmute}>
       <Screen v={v} blank={blank} wall={wall} bg={bg} theme={theme} layout={layout} cfg={cfg} logo={logo} textColor={textColor}
               transparent={transparent} txtRef={null} vidRef={vid} resume={resume} forcedMute={forcedMute} report={report} />
+      {debug && (
+        <pre className="absolute top-2 left-2 z-50 max-w-[90vw] overflow-hidden rounded bg-black/80 text-green-300 text-xs p-2 pointer-events-none select-none">
+{`wall=${wall}  blank=${blank}  layout=${layout}  v=${v ? (v.kind || "verse") + ":" + (v.ref || "") : "null"}
+bg=${bg ? bg.type + ":" + String(bg.value).slice(0, 24) : "null"}  theme=${theme || "null"}  text=${textColor}`}
+        </pre>
+      )}
       {hint && !isFs && !transparent && (
         <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/70 text-white/70 text-xs px-3 py-1 pointer-events-none select-none">
           {tr("dp.fsHint")}

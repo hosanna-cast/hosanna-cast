@@ -715,6 +715,8 @@ export default function Control() {
     if (!canProject || isOrateur) return;
     const on = !wall;
     setWall(on);
+    // on renvoie d'abord le fond d'écran appliqué : l'écran l'a forcément, même s'il vient de s'ouvrir ou de se reconnecter
+    if (on) ch.current?.postMessage({ type: "bg", bg: screenBg, theme: screenTheme, textColor: screenText });
     ch.current?.postMessage({ type: "wall", on });
   };
 
@@ -1202,8 +1204,8 @@ export default function Control() {
 
           {tab !== "annonces" && !isOrateur && (
           <div className="mt-2 lg:mt-3 grid grid-cols-3 gap-1 rounded-lg bg-neutral-800 p-1" role="group" aria-label={tr("pg.layoutAria")}>
-            <button onClick={toggleBg} disabled={!canProject} aria-pressed={wall} title={wall ? tr("scr.bgHide") : tr("scr.bgShow")}
-              className={`rounded-md py-1.5 text-sm transition duration-100 active:scale-95 disabled:opacity-40 disabled:pointer-events-none border ${wall ? "border-sky-400/60 bg-sky-400/15 text-sky-200" : "border-neutral-600 text-neutral-300 hover:bg-neutral-700"}`}>{tr("scr.bg")}</button>
+            <button onClick={toggleBg} disabled={!canProject} aria-pressed={wall} title={!screenBg ? tr("scr.bgNone") : wall ? tr("scr.bgHide") : tr("scr.bgShow")}
+              className={`rounded-md py-1.5 text-sm transition duration-100 active:scale-95 disabled:opacity-40 disabled:pointer-events-none border ${wall ? "border-sky-400/60 bg-sky-400/15 text-sky-200" : "border-neutral-600 text-neutral-300 hover:bg-neutral-700"}`}>{tr("scr.bg")}{!screenBg && <span className="ml-1 text-amber-300" aria-hidden>⚠</span>}</button>
             {[["full", tr("scr.layoutFull")], ["band", tr("scr.layoutBand")]].map(([k, l]) => (
               <button key={k} onClick={() => setLayoutMode(k)} disabled={!canProject} aria-pressed={layout === k}
                 className={`rounded-md py-1.5 text-sm transition duration-100 active:scale-95 disabled:opacity-40 disabled:pointer-events-none ${layout === k ? "bg-amber-400 text-black font-medium" : "text-neutral-300 hover:bg-neutral-700"}`}>{l}</button>

@@ -90,14 +90,28 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
   const dirtyRef = useRef(false);
   const dirty = !sameBg(draftBg, applied.bg) || draftTheme !== (applied.theme || null) || textColor !== applied.text || logo !== applied.logo || topLogo.side !== dset.top.side || topLogo.size !== dset.top.size;
   dirtyRef.current = dirty;
-  const pickBg = (i) => { setBgActive(i); persist(bgs, i, textColor, appliedRef.current); };
-  const pickTheme = (id) => { themeRef.current = id; setBgTheme(id); persist(bgs, bgActive, textColor, appliedRef.current); };
-  const setBgSlot = (i, bg) => { const slots = bgs.map((x, k) => (k === i ? bg : x)); setBgs(slots); persist(slots, bgActive, textColor, appliedRef.current); };
+  // Fond d'écran, thème et couleur du texte : appliqués TOUT DE SUITE (enregistrés pour l'église + envoyés à l'écran).
+  // Seuls le logo et sa position passent encore par « Appliquer ».
+  const commit = (slots, active, th, tc) => {
+    const prev = appliedRef.current;
+    const next = { bg: slots[active] || null, theme: th || null, text: tc, logo: prev.logo };
+    themeRef.current = th || null;
+    persist(slots, active, tc, next);
+    scr.current?.postMessage({ type: "bg", bg: next.bg, theme: next.theme, textColor: next.text });
+    appliedRef.current = next; setApplied(next);
+  };
+  const pickBg = (i) => { setBgActive(i); commit(bgs, i, bgTheme, textColor); };
+  const pickTheme = (id) => { setBgTheme(id); commit(bgs, bgActive, id, textColor); };
+  const setBgSlot = (i, bg) => {
+    const slots = bgs.map((x, k) => (k === i ? bg : x));
+    const act = bgs[i] && bgActive !== i ? bgActive : i;      // une nouvelle image devient le fond d'écran tout de suite
+    setBgs(slots); setBgActive(act); commit(slots, act, bgTheme, textColor);
+  };
   const removeBg = (i) => {
     const slots = bgs.map((x, k) => (k === i ? null : x)); const act = bgActive === i ? -1 : bgActive;
-    setBgs(slots); setBgActive(act); persist(slots, act, textColor, appliedRef.current);
+    setBgs(slots); setBgActive(act); commit(slots, act, bgTheme, textColor);
   };
-  const pickText = (c) => { setTextColor(c); persist(bgs, bgActive, c, appliedRef.current); };
+  const pickText = (c) => { setTextColor(c); commit(bgs, bgActive, bgTheme, c); };
 
   // « Appliquer » : n'envoie à l'écran que ce qui a changé (fond, texte, logo)
   const applyAll = () => {
