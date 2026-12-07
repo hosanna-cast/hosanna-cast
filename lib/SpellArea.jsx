@@ -3,7 +3,7 @@ import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useT } from "@/lib/i18n/client";
 
 // <textarea> avec correcteur orthographique intégré au site (dictionnaires Hunspell français / anglais, hors ligne).
-// Il ne dépend pas des réglages du navigateur : les mots inconnus sont listés sous le champ avec des propositions.
+// Le soulignement du navigateur reste actif (clic droit) ; en plus, sans rien régler dans le navigateur, les mots inconnus sont listés sous le champ avec des propositions.
 // Un clic sur une proposition remplace le mot ; ✕ l'ajoute à ton dictionnaire personnel (noms propres, etc.).
 // S'utilise comme un <textarea>. Prop `bare` : pas de liste sous le champ (champs en ligne, où elle gênerait la mise en page).
 
@@ -50,7 +50,24 @@ function wordOk(sp, w) {
   return false;
 }
 
-function findMistakes(sp, text) {
+// Mot écrit sans accents (ete, ecole…) : on essaie les variantes accentuées qui existent au dictionnaire, en premier
+const ACC = { a: "àâ", e: "éèêë", i: "îï", o: "ôö", u: "ùûü", c: "ç" };
+function accentFixes(sp, w) {
+  const pos = [...w].map((c, i) => (ACC[c] ? i : -1)).filter((i) => i >= 0);
+  if (!pos.length || pos.length > 5) return [];
+  let cands = [{ s: [...w], n: 0 }];
+  for (const i of pos) {
+    const next = [];
+    for (const c of cands) {
+      next.push(c);
+      for (const v of ACC[w[i]]) { const s = [...c.s]; s[i] = v; next.push({ s, n: c.n + 1 }); }
+    }
+    cands = next;
+  }
+  return cands.filter((c) => c.n > 0).sort((a, b) => a.n - b.n).map((c) => c.s.join("")).filter((x) => sp.correct(x)).slice(0, MAX_SUGGEST);
+}
+
+function findMistakes(sp, text, lang) {
   const seen = new Set();
   const out = [];
   for (const m of text.matchAll(WORD)) {
@@ -59,7 +76,12 @@ function findMistakes(sp, text) {
     seen.add(w);
     if (!wordOk(sp, w)) { out.push({ w, sug: [] }); if (out.length >= MAX_SHOWN) break; }
   }
-  for (const o of out) { try { o.sug = sp.suggest(o.w).slice(0, MAX_SUGGEST); } catch {} }
+  for (const o of out) {
+    try {
+      const fixes = lang === "fr" ? accentFixes(sp, o.w) : [];
+      o.sug = [...new Set([...fixes, ...sp.suggest(o.w)])].slice(0, MAX_SUGGEST);
+    } catch {}
+  }
   return out;
 }
 
@@ -80,7 +102,7 @@ const SpellArea = forwardRef(function SpellArea({ bare, onFocus, ...props }, ref
     const id = setTimeout(async () => {
       try {
         const sp = await loadSpeller(locale);
-        if (!stop) setMistakes(findMistakes(sp, value));
+        if (!stop) setMistakes(findMistakes(sp, value, locale));
       } catch { if (!stop) setMistakes([]); }          // dictionnaire introuvable : on n'affiche rien plutôt que de gêner
     }, 500);
     return () => { stop = true; clearTimeout(id); };
@@ -101,7 +123,7 @@ const SpellArea = forwardRef(function SpellArea({ bare, onFocus, ...props }, ref
 
   return (
     <>
-      <textarea ref={setRef} spellCheck={false} lang={locale} autoCorrect="on" autoCapitalize="sentences"
+      <textarea ref={setRef} spellCheck lang={locale} autoCorrect="on" autoCapitalize="sentences"
         onFocus={(e) => { setActive(true); onFocus?.(e); }} {...props} />
       {mistakes.length > 0 && (
         <div className="mt-1 flex flex-wrap gap-1 text-xs text-left font-sans font-normal">
