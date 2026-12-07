@@ -46,7 +46,7 @@ export default function Display() {
   useEffect(() => {
     let t;
     const wake = () => { setIdle(false); clearTimeout(t); t = setTimeout(() => setIdle(true), 2500); };
-    const onFs = () => setIsFs(!!document.fullscreenElement);
+    const onFs = () => { const on = !!document.fullscreenElement; setIsFs(on); if (on) { try { window.opener?.postMessage({ hc: "fs-ok" }, location.origin); } catch {} } };
     const onKey = (e) => { if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey) toggleFs(); };
     // un seul geste (clic ou touche) n'importe où dans la fenêtre : plein écran (les navigateurs l'exigent)
     const first = () => { if (!document.fullscreenElement && !new URLSearchParams(location.search).get("transparent")) enterFs(); };
