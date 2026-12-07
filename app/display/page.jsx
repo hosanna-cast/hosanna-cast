@@ -33,8 +33,9 @@ export default function Display() {
   const [hint, setHint] = useState(true);                  // rappel « clic = plein écran », quelques secondes après l'ouverture
 
   // plein écran : on réessaie pendant le même clic (le 1er essai peut tomber avant que la fenêtre ait le focus)
+  const [embedded, setEmbedded] = useState(false);       // chargé dans le cadre de la console : c'est elle qui gère le plein écran
   const enterFs = (tries = 3) => {
-    if (document.fullscreenElement) return;
+    if (window.top !== window.self || document.fullscreenElement) return;
     const p = document.documentElement.requestFullscreen?.({ navigationUI: "hide" });
     if (p && p.catch) p.catch(() => { if (tries > 1) setTimeout(() => enterFs(tries - 1), 150); });
   };
@@ -68,6 +69,7 @@ export default function Display() {
     const qs = new URLSearchParams(window.location.search);
     const token = qs.get("k");
     setDebug(qs.get("debug") === "1");
+    setEmbedded(window.top !== window.self);
     if (qs.get("transparent") === "1") {
       setTransparent(true);
       document.documentElement.style.background = "transparent";
@@ -155,7 +157,7 @@ export default function Display() {
 bg=${bg ? bg.type + ":" + String(bg.value).slice(0, 24) : "null"}  theme=${theme || "null"}  text=${textColor}`}
         </pre>
       )}
-      {hint && !isFs && !transparent && (
+      {hint && !isFs && !transparent && !embedded && (
         <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/70 text-white/70 text-xs px-3 py-1 pointer-events-none select-none">
           {tr("dp.fsHint")}
         </div>

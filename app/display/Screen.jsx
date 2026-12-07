@@ -66,7 +66,7 @@ export default function Screen({
   const logoLeft = B.logoSide === "left";
   const logoShownByLayout = band ? bandLogo : (fullLogo && v && v.kind !== "media");
   // logo « fond d'écran » : il disparaît avec le fond
-  const bgLogo = logo && !blank && !wall && !logoShownByLayout && !themed && !idleTheme && !(v && v.kind === "media");
+  const bgLogo = logo && !blank && !wall && !!v && !logoShownByLayout && !themed && !idleTheme && !(v && v.kind === "media");
   const vAlign = { top: "items-start", center: "items-center", bottom: "items-end" }[F.valign];
   const fadeOn = cfg.fade > 0 && !preview;
   const fadeKey = `${v?.ref}|${v?.page?.i}|${v?.text}|${v?.url}|${layout}|${blank}`;
@@ -141,12 +141,7 @@ export default function Screen({
           </div>
         )}
 
-        {idleTheme && (
-          <>
-            <VerseBackdrop theme={themeId} />
-            <VerseLogo theme={themeId} logo={logo} />
-          </>
-        )}
+        {idleTheme && <VerseBackdrop theme={themeId} />}
 
         {themed && (
           <>

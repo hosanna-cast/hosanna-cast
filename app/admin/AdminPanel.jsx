@@ -80,7 +80,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
 
   // fonds préparés : enregistrés pour toute l'église (un seul envoi, les images sont déjà réduites)
   const persist = (slots, active, tc, ap) => {
-    const next = { slots, active, theme: themeRef.current, textColor: tc, applied: { bg: ap.bg, theme: ap.theme, text: ap.text } };
+    const next = { slots, active, theme: themeRef.current, textColor: tc, applied: { bg: ap.bg && ap.bg === slots[active] ? null : ap.bg, theme: ap.theme, text: ap.text } };   // l'image n'est enregistrée qu'une fois (envoi 2× plus léger) : « appliqué » = fond actif
     bgsRef.current = next;
     saveChurchSettings(churchId, { bgs: next }).then((err) => { if (err) setMsg(t("admin.saveFail", { msg: err.message })); });
     return true;

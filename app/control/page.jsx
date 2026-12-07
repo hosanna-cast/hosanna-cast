@@ -11,7 +11,7 @@ import WebImage from "./WebImage";
 import { useAnnoncesUi, AnnoncesAdd, AnnoncesSections, AnnoncesGrid } from "./AnnoncesPanel";
 import { bgStyle } from "./Backgrounds";
 import { ScreenPreview } from "../display/Screen";
-import { openOnSecondScreen, prepareScreens } from "@/lib/secondScreen";
+import { openOnSecondScreen, prepareScreens, fullscreenOnSecondScreen } from "@/lib/secondScreen";
 import { useChurch } from "@/lib/church";
 import UserMenu from "./UserMenu";
 import { DEFAULT_SETTINGS, mergeSettings, loadSettings, saveSettings, loadLogo, saveLogo } from "@/lib/displaySettings";
@@ -281,14 +281,43 @@ export default function Control() {
     const t = setInterval(() => { const w = deviceWin.current; if (w && w.closed) { deviceWin.current = null; setDeviceOn(false); } }, 1000);
     return () => clearInterval(t);
   }, []);
-  const toggleDevice = async () => {
-    const w0 = deviceWin.current;
-    if (w0 && !w0.closed) { w0.close(); deviceWin.current = null; setDeviceOn(false); return; }
-    const url = screenUrl();
+  // Méthode 1 (sans clic) : l'écran est chargé dans un cadre caché de cette page, mis en plein écran sur le projecteur par le clic.
+  // Méthode 2 (secours : 1ʳᵉ utilisation, un seul écran, navigateur sans cette fonction) : fenêtre à part, comme avant.
+  const fsFrame = useRef(null);
+  const frameOn = useRef(false);
+  useEffect(() => {
+    const onFs = () => {                                  // plein écran quitté (Échap sur le projecteur…) : on décharge l'écran
+      if (frameOn.current && document.fullscreenElement !== fsFrame.current) {
+        frameOn.current = false; setDeviceOn(false);
+        if (fsFrame.current) fsFrame.current.src = "about:blank";
+      }
+    };
+    document.addEventListener("fullscreenchange", onFs);
+    return () => document.removeEventListener("fullscreenchange", onFs);
+  }, []);
+  const openDeviceWindow = async (url) => {
     let w = null;
     try { w = await openOnSecondScreen(url, "hosanna-display"); } catch {}
     if (!w) w = window.open(url, "hosanna-display");
     if (w) { deviceWin.current = w; setDeviceOn(true); w.focus?.(); }
+  };
+  const toggleDevice = () => {
+    const w0 = deviceWin.current;
+    if (w0 && !w0.closed) { w0.close(); deviceWin.current = null; setDeviceOn(false); return; }
+    if (frameOn.current) { document.exitFullscreen?.().catch(() => {}); return; }
+    const url = screenUrl();
+    const f = fsFrame.current;
+    if (f) {
+      f.src = url;                                         // tout est synchrone : le clic reste valable pour le plein écran
+      const p = fullscreenOnSecondScreen(f);
+      if (p) {
+        frameOn.current = true; setDeviceOn(true);
+        p.catch(() => { frameOn.current = false; f.src = "about:blank"; setDeviceOn(false); openDeviceWindow(url); });
+        return;
+      }
+      f.src = "about:blank";
+    }
+    openDeviceWindow(url);
   };
   // jeton d'écran compromis ou lien partagé trop largement : on en génère un nouveau (les anciens liens cessent de marcher)
   const rotateToken = async () => {
@@ -1219,6 +1248,8 @@ export default function Control() {
               🖥️ {deviceOn ? tr("scr.deviceHide") : tr("scr.deviceShow")}
             </button>
           )}
+          <iframe ref={fsFrame} src="about:blank" title="screen" aria-hidden="true" tabIndex={-1} allow="fullscreen; autoplay; screen-wake-lock"
+            style={{ position: "fixed", left: -10000, top: 0, width: 640, height: 360, border: 0 }} />
 
           {tab !== "annonces" && <div className="hidden lg:flex mt-4 flex-col items-center gap-2.5 text-xs xl:text-sm text-neutral-400">
             <div className="flex flex-wrap justify-center gap-x-4 gap-y-2">
