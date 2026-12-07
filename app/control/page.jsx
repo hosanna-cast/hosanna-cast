@@ -10,6 +10,7 @@ import QuickText from "./QuickText";
 import WebImage from "./WebImage";
 import { useAnnoncesUi, AnnoncesAdd, AnnoncesSections, AnnoncesGrid } from "./AnnoncesPanel";
 import { bgStyle } from "./Backgrounds";
+import { ScreenPreview } from "../display/Screen";
 import { useChurch } from "@/lib/church";
 import UserMenu from "./UserMenu";
 import { DEFAULT_SETTINGS, mergeSettings, loadSettings, saveSettings, loadLogo, saveLogo } from "@/lib/displaySettings";
@@ -1108,65 +1109,15 @@ export default function Control() {
 
         {/* ───── droite : l'écran (en premier sur mobile) ───── */}
         <aside className="order-1 lg:order-3 lg:sticky lg:top-6">
-          <div className={`relative h-28 sm:h-auto sm:aspect-video sm:w-3/4 sm:mx-auto rounded-xl bg-black border transition-all duration-300 ${pulse ? "border-green-400 shadow-[0_0_0_3px_rgba(74,222,128,0.35)]" : rPulse ? "border-sky-400 shadow-[0_0_0_3px_rgba(56,189,248,0.4)]" : "border-neutral-700"}`} style={{ ...bgStyle(blank || !bgOn ? null : screenBg), color: screenText || undefined, containerType: "size" }}>
-            {logo && !blank && bgOn && !(shown && shown.kind === "media") && (
-              <img src={logo} alt="" draggable={false} className="absolute w-auto h-auto object-contain pointer-events-none select-none"
-                   style={{ top: "2cqh", [dset.top.side === "left" ? "left" : "right"]: "2cqw", maxWidth: `${13 * dset.top.size / 100}cqw`, maxHeight: `${23 * dset.top.size / 100}cqh` }} />
-            )}
+          <div className={`relative aspect-video w-full sm:w-3/4 sm:mx-auto rounded-xl bg-black border overflow-hidden transition-all duration-300 ${pulse ? "border-green-400 shadow-[0_0_0_3px_rgba(74,222,128,0.35)]" : rPulse ? "border-sky-400 shadow-[0_0_0_3px_rgba(56,189,248,0.4)]" : "border-neutral-700"}`}>
+            {/* même rendu que l'écran de projection (app/display/Screen.jsx), réduit */}
+            <ScreenPreview v={shown && shown.kind !== "other" ? shown : null} blank={blank} bgOn={bgOn} bg={screenBg} layout={layout}
+              cfg={dset} logo={logo} textColor={screenText || "#ffffff"} txtRef={shown?.kind === "chant" ? undefined : previewTxt} />
             <span className={`hidden sm:block absolute top-2 ${dset.top.side === "left" ? "right-3" : "left-3"} text-xs ${blank ? "text-neutral-400" : shown ? "text-green-400" : "text-neutral-500"}`}>
               {blank ? tr("scr.black") : shown ? tr("scr.live") : tr("pg.nothing")}
             </span>
             {shown && shown.kind === "other" && !blank && (
               <div className="absolute inset-0 flex items-center justify-center px-4 text-center text-xs sm:text-sm text-neutral-400">{tr("pg.otherOperator")}</div>
-            )}
-            {shown && shown.kind !== "other" && !blank && bandPreview && (
-              <div className="absolute inset-0 flex flex-col justify-end" style={{ padding: "4cqh 6cqw" }}>
-                <div className={`flex mb-[1cqh] ${shown.cols ? "justify-center" : logo && PB.logoOn && PB.logoSide === "right" ? "justify-start" : "justify-end"}`}>
-                  <span className={`rounded px-1.5 py-0.5 text-[10px] sm:text-xs ${shown.cols ? "text-amber-400" : ""} ${shown.ref ? "" : "hidden"}`}>{shown.ref} {shown.cols ? null : <span className="opacity-60">{shown.version}</span>}{shown.page && <span className="ml-1 text-amber-300">{shown.page.i + 1}/{shown.page.n}</span>}</span>
-                </div>
-                <div className={`relative flex items-stretch gap-[2cqw] rounded-md px-[2.5cqw] ${PB.logoSide === "left" ? "" : "flex-row-reverse"}`} style={{ height: `${PB.height}cqh` }}>
-                  {false && (
-                    <img src={logo} alt="" draggable={false} className="shrink-0 w-auto object-contain self-start pointer-events-none select-none" style={{ height: `${PB.logoSize}cqh`, marginTop: `${-PB.logoRise}cqh` }} />
-                  )}
-                  <div className="flex-1 min-w-0 h-full overflow-hidden flex items-center">
-                    <p ref={shown.kind === "chant" ? undefined : previewTxt}
-                       className={`w-full leading-tight whitespace-pre-line ${shown.kind === "chant" ? "font-sans font-bold text-center" : `font-serif cursor-text ${shown.kind === "slide" ? "text-center" : ""}`}`}
-                       style={{ fontSize: "clamp(9px, 4.6cqh, 20px)" }}>
-                      {shown.kind === "chant" ? shown.text : shown.cols ? <ColsText cols={shown.cols} /> : <RichText text={shown.text} bold={shown.bold} under={shown.under} hue={shown.hue} />}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-            {shown && shown.kind !== "other" && !blank && !bandPreview && (
-              <div className={`absolute inset-0 flex flex-col overflow-y-auto ${shown.kind === "media" ? "justify-center" : { top: "justify-start", center: "justify-center", bottom: "justify-end" }[PF.valign]}`}
-                   style={{ padding: `max(${PF.padTop}cqh, 1.4rem) ${PF.padX}cqw ${PF.padBottom}cqh` }}>
-                {false && shown.kind !== "media" && (
-                  <img src={logo} alt="" draggable={false} className="absolute w-auto object-contain pointer-events-none select-none" style={{ top: "2cqh", right: "2cqw", height: `${PF.logoSize}cqh` }} />
-                )}
-                <div className="w-full">
-                {shown.kind === "media" ? (
-                  <div className="relative flex items-center justify-center">
-                    {shown.mediaType === "image" ? <img src={shown.url} referrerPolicy="no-referrer" alt="" className="max-h-20 sm:max-h-40 object-contain rounded" /> : <span className="text-3xl">🎬</span>}
-                    {shown.overlay && (
-                      <div className="absolute inset-x-0 bottom-0 rounded bg-black/75 px-1.5 py-1 text-center">
-                        <p className="font-serif text-[9px] sm:text-[11px] leading-tight line-clamp-3">{shown.overlay.text}</p>
-                        <p className="text-[9px] sm:text-[10px] text-amber-300">{shown.overlay.ref}</p>
-                      </div>
-                    )}
-                  </div>
-                ) : shown.kind === "chant" ? (
-                  <>
-                    <p className={`font-sans font-bold leading-snug whitespace-pre-line text-center ${size}`}>{shown.text}</p>
-                  </>
-                ) : (
-                  <>
-                    <p ref={previewTxt} className={`font-serif leading-snug whitespace-pre-line cursor-text ${shown.kind === "slide" ? "text-center" : ""} ${size}`}>{shown.cols ? <ColsText cols={shown.cols} /> : <RichText text={shown.text} bold={shown.bold} under={shown.under} hue={shown.hue} />}</p>
-                    <div className={`mt-2 text-sm ${shown.ref ? "" : "hidden"} ${shown.cols ? "text-center font-semibold text-amber-400" : "text-right"}`}>{shown.ref} {shown.cols ? null : <span className="text-xs opacity-60">{shown.version}</span>}{shown.page && <span className="ml-1 text-xs text-amber-300">{shown.page.i + 1}/{shown.page.n}</span>}</div>
-                  </>
-                )}
-                </div>
-              </div>
             )}
           </div>
 
