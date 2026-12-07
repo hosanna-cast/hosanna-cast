@@ -41,20 +41,6 @@ export default function UserMenu({ church, copied, onCopy, copiedObs, onCopyObs,
 
   return (
     <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-      <a href={`/display?k=${church.token}`} target="_blank" aria-label={t("menu.screenOpen")}
-        title={canPlaceWindows() ? t("menu.screenSecond") : t("menu.screenOpen")}
-        onClick={(e) => {
-          // ordinateur avec 2ᵉ écran : la fenêtre s'ouvre directement dessus ; sinon le lien s'ouvre normalement dans un nouvel onglet
-          if (!canPlaceWindows() || e.ctrlKey || e.metaKey || e.shiftKey) return;
-          e.preventDefault();
-          const url = `${location.origin}/display?k=${church.token}`;
-          openOnSecondScreen(url).then((w) => { if (!w) window.open(url, "_blank"); }).catch(() => window.open(url, "_blank"));
-        }}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-medium text-sm px-2.5 sm:px-3.5 py-1.5 transition duration-100 active:scale-95">
-        <span className="hidden sm:inline">{t("menu.screen")}</span>
-        <Icon d={I.out} className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-      </a>
-
       <div ref={box} className="relative">
         <button onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open}
           className="inline-flex items-center gap-2 rounded-full bg-neutral-800 border border-neutral-600 hover:border-neutral-500 pl-1 pr-2 sm:pr-3 py-1 text-sm transition duration-100 active:scale-95">
