@@ -100,7 +100,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
     scr.current?.postMessage({ type: "bg", bg: next.bg, theme: next.theme, textColor: next.text });
     appliedRef.current = next; setApplied(next);
   };
-  const pickBg = (i) => { setBgActive(i); commit(bgs, i, bgTheme, textColor); };
+  const pickBg = (i) => { if (i < 0) return; setBgActive(i); commit(bgs, i, bgTheme, textColor); };   // un 2e clic sur l'image choisie ne la retire plus (✕ pour la supprimer)
   const pickTheme = (id) => { setBgTheme(id); commit(bgs, bgActive, id, textColor); };
   const setBgSlot = (i, bg) => {
     const slots = bgs.map((x, k) => (k === i ? bg : x));
