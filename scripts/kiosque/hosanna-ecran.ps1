@@ -1,6 +1,18 @@
 # Hosanna Cast - ouvre l'ecran de projection en plein ecran (mode kiosque) sur le 2e ecran (le projecteur).
-param([Parameter(Mandatory = $true)][string]$Url)
+param([string]$Url = "", [switch]$Reset)
 Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName Microsoft.VisualBasic
+
+# 0) lien de l'ecran DE CETTE EGLISE : demande une seule fois, puis retenu sur cet ordinateur (-Reset pour le changer)
+$cfgDir = Join-Path $env:APPDATA "HosannaEcran"
+$cfg = Join-Path $cfgDir "lien.txt"
+if ($Url -eq "" -and -not $Reset -and (Test-Path $cfg)) { $Url = (Get-Content $cfg -Raw).Trim() }
+while ($Url -notmatch '^https?://.+/display\?') {
+  $Url = ([Microsoft.VisualBasic.Interaction]::InputBox("Colle ici le lien de l'ecran de ton eglise (console > Ecran > copier le lien).`n`nIl ressemble a : https://.../display?k=...", "Hosanna Ecran", "")).Trim()
+  if ($Url -eq "") { exit }
+}
+New-Item -ItemType Directory -Force $cfgDir | Out-Null
+Set-Content -Path $cfg -Value $Url -NoNewline
 
 # 1) navigateur : Chrome, sinon Edge (memes options)
 $candidats = @(

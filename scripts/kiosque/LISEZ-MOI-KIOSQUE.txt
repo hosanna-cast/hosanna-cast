@@ -14,37 +14,36 @@ Pourquoi pas une PWA ou Electron ?
 - Raccourci kiosque : rien a installer en plus de Chrome, un double-clic, positionne sur le projecteur. Retenu.
 
 
-1) Recuperer le lien de l'eglise
---------------------------------
-Console > bouton "Ecran" > copier le lien. Il ressemble a :
+1) Le lien de l'eglise
+----------------------
+Chaque eglise a son propre lien (console > bouton "Ecran" > copier le lien), de la forme :
     https://votre-site.example/display?k=XXXXXXXX
-(Ne le partage pas : quiconque a ce lien peut afficher l'ecran de projection.)
+Aucun fichier n'est a modifier : au PREMIER lancement, une fenetre demande de coller ce lien. Il est ensuite
+retenu sur cet ordinateur (une eglise = un ordinateur de projection = un lien). Ne le partage pas : quiconque
+a ce lien peut afficher l'ecran de projection.
+Pour changer le lien (autre eglise, jeton renouvele) : lancer hosanna-changer-lien-windows.bat
+(ou hosanna-changer-lien-mac.command).
 
 
 2) WINDOWS
 ----------
-Fichiers : hosanna-ecran-windows.bat + hosanna-ecran.ps1  (a garder dans le MEME dossier)
-a. Clic droit sur hosanna-ecran-windows.bat > Modifier. Remplace la valeur de URL par le lien de l'eglise.
-   Enregistre.
-b. Branche le projecteur (Windows + P > "Etendre").
-c. Double-clique hosanna-ecran-windows.bat. L'ecran s'ouvre en plein ecran sur le projecteur.
-d. Fermer : Alt+F4.
+Fichiers : hosanna-ecran-windows.bat + hosanna-ecran.ps1 (+ hosanna-changer-lien-windows.bat), dans le MEME dossier.
+a. Branche le projecteur (Windows + P > "Etendre").
+b. Double-clique hosanna-ecran-windows.bat. Premier lancement : colle le lien de l'eglise, valide.
+c. L'ecran s'ouvre en plein ecran sur le projecteur. Fermer : Alt+F4.
 Le script cherche Chrome (sinon Edge) et choisit tout seul le premier ecran qui n'est pas l'ecran principal.
-Si Windows bloque le .ps1 : le .bat l'appelle deja avec -ExecutionPolicy Bypass, rien a changer.
 
 Lancer au demarrage de l'ordinateur : Windows + R > shell:startup > y glisser un raccourci vers le .bat.
 
 
 3) macOS
 --------
-Fichier : hosanna-ecran-mac.command
-a. Ouvre-le avec TextEdit et remplace la valeur de URL par le lien de l'eglise.
-b. Dans Terminal, une seule fois :   chmod +x hosanna-ecran-mac.command
-c. Branche le projecteur (Reglages Systeme > Moniteurs : ne PAS activer la recopie video, utiliser "Etendre").
-d. Double-clique hosanna-ecran-mac.command. (Premiere fois : clic droit > Ouvrir, puis confirmer.)
-e. Fermer : Cmd+Q.
-Reglage requis : Reglages Systeme > Bureau et Dock > "Les ecrans ont des Spaces distincts" = active (c'est la
-valeur par defaut), sinon le plein ecran peut recouvrir les deux ecrans.
+Fichiers : hosanna-ecran-mac.command (+ hosanna-changer-lien-mac.command)
+a. Une seule fois, dans Terminal :   chmod +x hosanna-ecran-mac.command hosanna-changer-lien-mac.command
+b. Branche le projecteur (Reglages Systeme > Moniteurs : ne PAS activer la recopie video, utiliser "Etendre").
+c. Double-clique hosanna-ecran-mac.command (premiere fois : clic droit > Ouvrir). Premier lancement : colle le lien.
+d. Fermer : Cmd+Q.
+Reglage requis : Reglages Systeme > Bureau et Dock > "Les ecrans ont des Spaces distincts" = active (valeur par defaut).
 
 
 4) Si la fenetre s'ouvre sur le mauvais ecran

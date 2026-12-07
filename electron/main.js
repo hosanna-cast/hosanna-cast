@@ -1,4 +1,5 @@
 // Hosanna Ecran : ouvre /display?k=... en plein écran sur le projecteur, sans aucun clic.
+// Lancé par le bouton « Afficher sur l'appareil » de la console (protocole hosanna-ecran://).
 // Raccourcis : Ctrl/Cmd+Maj+Q = quitter · Ctrl/Cmd+Maj+U = changer le lien · Ctrl/Cmd+R = recharger
 const { app, BrowserWindow, screen, globalShortcut, ipcMain, Menu } = require("electron");
 const fs = require("fs");
@@ -50,10 +51,34 @@ ipcMain.on("save-url", (_e, url) => {
   openScreen(url);
 });
 
+// Le bouton « Afficher sur l'appareil » de la console appelle  hosanna-ecran://open?url=<lien de l'écran>  (ou  hosanna-ecran://close ).
+// Sécurité : une fois un lien enregistré, on n'accepte plus que le même site.
+function handleLink(link) {
+  let u; try { u = new URL(link); } catch { return; }
+  if (u.host === "close") { app.quit(); return; }
+  if (u.host !== "open") return;
+  const url = u.searchParams.get("url") || "";
+  if (!/^https?:\/\/.+\/display\?/.test(url)) return;
+  const saved = readCfg().url;
+  try { if (saved && new URL(saved).host !== new URL(url).host) return; } catch {}
+  writeCfg({ ...readCfg(), url });
+  prompt?.close();
+  openScreen(url);
+}
+const linkOf = (argv) => argv.find((a) => String(a).startsWith("hosanna-ecran://"));
+
+if (!app.requestSingleInstanceLock()) app.quit();
+let pending = linkOf(process.argv) || null;
+app.on("second-instance", (_e, argv) => { const l = linkOf(argv); if (l) handleLink(l); });   // Windows / Linux : appli déjà ouverte
+app.on("open-url", (e, l) => { e.preventDefault(); if (app.isReady()) handleLink(l); else pending = l; });   // macOS
+
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
+  app.setAsDefaultProtocolClient("hosanna-ecran");
   const url = (urlArg && urlArg.slice(6)) || readCfg().url;
-  if (url) openScreen(url); else askUrl();
+  if (pending) handleLink(pending);
+  else if (url) openScreen(url);
+  else askUrl();
   const sc = (k, f) => globalShortcut.register(k, f);
   sc("CommandOrControl+Shift+Q", () => app.quit());
   sc("CommandOrControl+Shift+U", askUrl);

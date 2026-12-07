@@ -1,13 +1,22 @@
 #!/bin/bash
 # ============================================================
 #  Hosanna Cast - ecran de projection en plein ecran (macOS)
-#  1) Remplace le lien ci-dessous par le lien /display?k=... de l'eglise
-#     (console > Ecran > Copier le lien).
-#  2) Une seule fois, dans Terminal :  chmod +x hosanna-ecran-mac.command
-#  3) Branche le projecteur, puis double-clique ce fichier.
+#  1) Une seule fois, dans Terminal :  chmod +x hosanna-ecran-mac.command
+#  2) Branche le projecteur, puis double-clique ce fichier.
+#     Premier lancement : colle le lien /display?k=... de l'eglise (console > Ecran > copier le lien). Il est retenu.
 #  Pour fermer l'ecran : Cmd+Q
 # ============================================================
-URL="https://VOTRE-SITE.example/display?k=VOTRE_JETON"
+# lien de l'ecran DE CETTE EGLISE : demande une seule fois, puis retenu sur cet ordinateur
+CFG_DIR="$HOME/Library/Application Support/HosannaEcran"
+CFG="$CFG_DIR/lien.txt"
+URL=""
+[ -f "$CFG" ] && URL=$(tr -d '\r\n' < "$CFG")
+if [[ "$URL" != http*"/display?"* ]]; then
+  URL=$(osascript -e 'text returned of (display dialog "Colle ici le lien de l'"'"'ecran de ton eglise (console > Ecran > copier le lien)." default answer "" with title "Hosanna Ecran")' 2>/dev/null)
+  URL=$(printf '%s' "$URL" | tr -d '\r\n ')
+  if [[ "$URL" != http*"/display?"* ]]; then echo "Lien invalide ou annule."; exit 1; fi
+  mkdir -p "$CFG_DIR"; printf '%s' "$URL" > "$CFG"
+fi
 
 # navigateur : Chrome, sinon Edge
 if   [ -d "/Applications/Google Chrome.app" ];  then APP="Google Chrome"

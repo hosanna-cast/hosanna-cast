@@ -281,7 +281,18 @@ export default function Control() {
     const t = setInterval(() => { const w = deviceWin.current; if (w && w.closed) { deviceWin.current = null; setDeviceOn(false); } }, 1000);
     return () => clearInterval(t);
   }, []);
+  // application « Hosanna Écran » installée sur l'ordinateur du projecteur : le bouton la lance (protocole hosanna-ecran://),
+  // elle ouvre l'écran en plein écran sur le projecteur, sans aucun clic. Choix mémorisé sur cet appareil.
+  const [useApp, setUseApp] = useState(false);
+  useEffect(() => { try { setUseApp(localStorage.getItem("hc.useApp") === "1"); } catch {} }, []);
+  const changeUseApp = (on) => { setUseApp(on); try { localStorage.setItem("hc.useApp", on ? "1" : "0"); } catch {} };
   const toggleDevice = async () => {
+    if (useApp) {
+      if (deviceOn) { location.href = "hosanna-ecran://close"; setDeviceOn(false); return; }
+      location.href = "hosanna-ecran://open?url=" + encodeURIComponent(screenUrl());
+      setDeviceOn(true);
+      return;
+    }
     const w0 = deviceWin.current;
     if (w0 && !w0.closed) { w0.close(); deviceWin.current = null; setDeviceOn(false); return; }
     const url = screenUrl();
@@ -1218,6 +1229,12 @@ export default function Control() {
               className={`mt-2 w-full rounded-lg py-2 text-sm font-medium transition duration-100 active:scale-95 ${deviceOn ? "bg-green-600 hover:bg-green-500 text-white" : "bg-amber-400 hover:bg-amber-300 text-black"}`}>
               🖥️ {deviceOn ? tr("scr.deviceHide") : tr("scr.deviceShow")}
             </button>
+          )}
+          {tab !== "annonces" && (
+            <label className="mt-1.5 flex items-start gap-2 text-xs text-neutral-400 cursor-pointer select-none">
+              <input type="checkbox" checked={useApp} onChange={(e) => changeUseApp(e.target.checked)} className="mt-0.5 accent-amber-400" />
+              <span>{tr("scr.useApp")}</span>
+            </label>
           )}
 
 

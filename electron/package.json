@@ -5,7 +5,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win portable",
+    "dist:win": "electron-builder --win nsis",
     "dist:mac": "electron-builder --mac dmg"
   },
   "devDependencies": {
@@ -15,8 +15,28 @@
   "build": {
     "appId": "org.hosanna.ecran",
     "productName": "Hosanna Ecran",
-    "files": ["main.js", "preload.js", "prompt.html"],
-    "win": { "target": "portable" },
-    "mac": { "target": "dmg" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "prompt.html"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "mac": {
+      "target": "dmg"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    },
+    "protocols": [
+      {
+        "name": "Hosanna Ecran",
+        "schemes": [
+          "hosanna-ecran"
+        ]
+      }
+    ]
   }
 }

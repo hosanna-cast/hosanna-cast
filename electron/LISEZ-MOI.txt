@@ -5,11 +5,17 @@ Une seule fois (ordinateur de la régie) :
  1. Installer Node.js (https://nodejs.org), version LTS.
  2. Dans ce dossier "electron" : ouvrir un terminal et taper
         npm install
-        npm run dist:win      (Windows)    ou    npm run dist:mac      (Mac)
-    Le programme est créé dans le dossier "dist" (Hosanna Ecran, portable sur Windows, .dmg sur Mac).
+        npm run dist:win      (Windows : crée un installateur, à lancer une fois)    ou    npm run dist:mac      (Mac)
+    Le programme est créé dans le dossier "dist" (installateur sur Windows, .dmg sur Mac). L'installer sur l'ordinateur du projecteur,
+    puis le lancer UNE fois (il s'enregistre auprès de Chrome).
     Pour essayer sans le construire : npm start
 
-Utilisation :
+Utilisation avec le bouton de la console (recommandé) :
+ - Dans la console (Chrome, sur cet ordinateur), cocher « Ouvrir avec l'application Hosanna Ecran » sous le bouton Afficher sur l'appareil.
+ - Cliquer sur « Afficher sur l'appareil » : Chrome demande une fois « Ouvrir Hosanna Ecran ? » > cocher « toujours » > Ouvrir.
+   L'écran s'ouvre en plein écran sur le projecteur, sans autre clic. Recliquer sur le bouton ferme l'application.
+
+Utilisation directe :
  - Lancer "Hosanna Ecran". Au premier lancement, coller le lien /display?k=... (console > Ecran > copier le lien).
  - L'écran s'ouvre en plein écran sur le 2e écran (le projecteur). Le lien est retenu pour les fois suivantes.
  - Ctrl+Maj+Q (Cmd+Maj+Q) : quitter · Ctrl+Maj+U : changer le lien · Ctrl+R : recharger.
