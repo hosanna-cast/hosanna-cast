@@ -6,12 +6,12 @@ const S = {
   text: { display: "block", whiteSpace: "pre-line" },
 };
 
-export default function ColsText({ cols }) {
+export default function ColsText({ cols, accent = "#60a5fa" }) {
   return (
     <span style={S.grid}>
       {cols.map((c, i) => (
         <span key={i} style={{ display: "block", minWidth: 0, ...(i ? { borderLeft: "1px solid color-mix(in srgb, currentColor 30%, transparent)", paddingLeft: "3%" } : {}) }}>
-          <span style={S.label}>{c.label}</span>
+          <span style={{ ...S.label, color: accent }}>{c.label}</span>
           <span style={S.text}>{c.text}</span>
         </span>
       ))}
