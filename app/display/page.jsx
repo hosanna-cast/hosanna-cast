@@ -172,7 +172,7 @@ export default function Display() {
   const logoLeft = B.logoSide === "left";
   // le logo s'affiche en haut à droite, avec ou sans fond (ne dépend plus du fond reçu : un fond perdu en route ne le cache plus) (sauf s'il est déjà montré par le bandeau / plein écran, ou en écran noir / vidéo)
   const logoShownByLayout = band ? bandLogo : (fullLogo && v && v.kind !== "media");
-  const bgLogo = logo && !blank && !logoShownByLayout && !themed && !(v && v.kind === "media");
+  const bgLogo = logo && !blank && bgOn && !logoShownByLayout && !themed && !(v && v.kind === "media");
   const vAlign = { top: "items-start", center: "items-center", bottom: "items-end" }[F.valign];
   // transition douce : le contenu est remonté (donc rejoué en fondu) quand le texte, la page ou la mise en page change ;
   // un changement de gras / souligné ne rejoue rien. L'écran noir, lui, est toujours instantané.

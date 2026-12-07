@@ -1109,7 +1109,7 @@ export default function Control() {
         {/* ───── droite : l'écran (en premier sur mobile) ───── */}
         <aside className="order-1 lg:order-3 lg:sticky lg:top-6">
           <div className={`relative h-28 sm:h-auto sm:aspect-video sm:w-3/4 sm:mx-auto rounded-xl bg-black border transition-all duration-300 ${pulse ? "border-green-400 shadow-[0_0_0_3px_rgba(74,222,128,0.35)]" : rPulse ? "border-sky-400 shadow-[0_0_0_3px_rgba(56,189,248,0.4)]" : "border-neutral-700"}`} style={{ ...bgStyle(blank || !bgOn ? null : screenBg), color: screenText || undefined, containerType: "size" }}>
-            {logo && !blank && !(shown && shown.kind === "media") && (
+            {logo && !blank && bgOn && !(shown && shown.kind === "media") && (
               <img src={logo} alt="" draggable={false} className="absolute w-auto h-auto object-contain pointer-events-none select-none"
                    style={{ top: "2cqh", [dset.top.side === "left" ? "left" : "right"]: "2cqw", maxWidth: `${13 * dset.top.size / 100}cqw`, maxHeight: `${23 * dset.top.size / 100}cqh` }} />
             )}
