@@ -31,8 +31,8 @@ export default function Screen({
   // THÈME (Rubis, Océan, Forêt, Nuit, Orchidée) = habillage complet des versets (dégradé, voile, panneau, référence, logo, texte).
   // FOND D'ÉCRAN (image ou couleur) = ce qu'on voit quand il n'y a rien à projeter (démarrage, « Effacer », bouton « Fond »).
   const themeId = THEMES[theme] ? theme : DEFAULT_THEME;
-  const themed = !transparent && layout !== "band" && !blank && !!v && !v.kind && !v.cols && !!v.ref;
-  const themedBand = layout === "band" && !blank && !!v && !v.kind && !v.cols && !!v.ref;   // bandeau « Scène » (versets bibliques)
+  const themed = !transparent && layout !== "band" && !blank && !!v && !v.kind && !!v.ref;
+  const themedBand = layout === "band" && !blank && !!v && !v.kind && !!v.ref;   // bandeau « Scène » (versets bibliques)
   // « Fond » (wall) : UNIQUEMENT le fond d'écran (image / couleur) en plein écran. Ni panneau du thème, ni logo, ni verset.
   // Si aucun fond d'écran n'est appliqué, on montre le simple dégradé du thème (sans panneau ni logo), jamais un écran noir.
   const idleTheme = !transparent && !blank && !wall && !v && !bg;  // rien à projeter et pas d'image : le thème seul, jamais un écran noir
@@ -43,7 +43,7 @@ export default function Screen({
     if (!v || blank || v.kind === "media" || !txt.current || !box.current) return;
     const H = preview ? VIRTUAL_H : window.innerHeight;
     let size = layout === "band" ? Math.min(120, Math.round(52 * cfg.band.height / 20)) : cfg.full.maxFont;
-    if (themed || themedBand) size = Math.min(size, Math.round(H * 0.065));
+    if (themed || themedBand) size = Math.min(size, Math.round(H * (v.cols ? 0.05 : 0.065)));   // comparaison : 2 colonnes, texte un peu plus petit
     txt.current.style.fontSize = size + "px";
     const cs = getComputedStyle(box.current);
     const room = box.current.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
@@ -159,7 +159,7 @@ export default function Screen({
               {/* verset centré */}
               <div ref={box} className="absolute flex items-center justify-center overflow-hidden" style={{ left: "4%", right: "4%", top: "3%", bottom: "calc(1.4cqh + 3%)" }}>
                 <p ref={setTxt} className="w-full text-center whitespace-pre-line" style={{ fontFamily: poppins.style.fontFamily, fontWeight: 500, lineHeight: 1.42, color: bandFg, textShadow: "0 0.3cqh 0.9cqh rgba(0,0,0,.5)" }}>
-                  <RichText text={v.text} bold={v.bold} under={v.under} hue={v.hue} mark={mk} />
+                  {v.cols ? <ColsText cols={v.cols} accent={t.acc} /> : <RichText text={v.text} bold={v.bold} under={v.under} hue={v.hue} mark={mk} />}
                 </p>
               </div>
             </div>
@@ -185,7 +185,7 @@ export default function Screen({
               <VerseRef theme={themeId} refText={v.ref} version={v.version} pg={pg} font={poppins.style.fontFamily} />
               <div ref={box} className="absolute flex items-center overflow-hidden" style={{ left: "41%", right: "5.5%", top: "8%", bottom: "8%" }}>
                 <p ref={setTxt} className="w-full whitespace-pre-line" style={{ fontFamily: poppins.style.fontFamily, fontWeight: 700, lineHeight: 1.42, textShadow: "0 0.3cqh 1.4cqh rgba(0,0,0,.4)" }}>
-                  <RichText text={v.text} bold={v.bold} under={v.under} hue={v.hue} mark={markStyle(themeId)} />
+                  {v.cols ? <ColsText cols={v.cols} accent={themeOf(themeId).acc} /> : <RichText text={v.text} bold={v.bold} under={v.under} hue={v.hue} mark={markStyle(themeId)} />}
                 </p>
               </div>
             </div>
