@@ -12,6 +12,42 @@ const WORD = /[\p{L}\p{M}]+(?:['’-][\p{L}\p{M}]+)*/gu;
 const MAX_SHOWN = 8;
 const MAX_SUGGEST = 4;
 
+// --- LanguageTool (grammaire + contexte : « du passe » → « du passé ») -------------------------------------------
+// Service gratuit : 20 requêtes/minute/IP. Chaque navigateur appelle directement (limite par personne, pas pour tout le site),
+// avec une pause après la frappe, un cache et une limite de sécurité. Si le service est indisponible : repli sur le dictionnaire local.
+const LT_URL = "https://api.languagetool.org/v2/check";
+const LT_PAUSE = 1000;
+const ltCache = new Map();
+const ltHits = [];
+let ltBlockedUntil = 0;
+
+async function checkLT(text, lang) {
+  const key = `${lang}|${text}`;
+  if (ltCache.has(key)) return ltCache.get(key);
+  const now = Date.now();
+  if (now < ltBlockedUntil) return null;
+  while (ltHits.length && now - ltHits[0] > 60000) ltHits.shift();
+  if (ltHits.length >= 15) return null;
+  ltHits.push(now);
+  const body = new URLSearchParams({
+    text: text.slice(0, 18000),
+    language: lang === "fr" ? "fr" : "en-US",
+    disabledCategories: "TYPOGRAPHY,STYLE",                                              // pas de remarques de typographie / de style
+    disabledRules: "WHITESPACE_RULE,FRENCH_WHITESPACE,UPPERCASE_SENTENCE_START,SENTENCE_WHITESPACE", // une ligne = une ligne à l'écran
+  });
+  const r = await fetch(LT_URL, { method: "POST", body, headers: { Accept: "application/json" } });
+  if (r.status === 429) { ltBlockedUntil = Date.now() + 60000; return null; }
+  if (!r.ok) return null;
+  const j = await r.json();
+  const res = (j.matches || [])
+    .map((m) => ({ offset: m.offset, frag: text.substr(m.offset, m.length), sug: (m.replacements || []).slice(0, MAX_SUGGEST).map((x) => x.value), message: m.message || "" }))
+    .filter((m) => m.frag.trim());
+  if (ltCache.size > 40) ltCache.delete(ltCache.keys().next().value);
+  ltCache.set(key, res);
+  return res;
+}
+
+
 const readIgnored = () => { try { return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); } catch { return []; } };
 const saveIgnored = (w) => { try { localStorage.setItem(LS_KEY, JSON.stringify([...new Set([...readIgnored(), w])])); } catch {} };
 
@@ -90,7 +126,8 @@ const SpellArea = forwardRef(function SpellArea({ bare, onFocus, ...props }, ref
   const tr = useT();
   const el = useRef(null);
   const [active, setActive] = useState(false);
-  const [mistakes, setMistakes] = useState([]);
+  const [mistakes, setMistakes] = useState([]);     // dictionnaire local (hors ligne)
+  const [lt, setLt] = useState(null);                // LanguageTool (null = pas encore / indisponible)
   const [tick, setTick] = useState(0);
   const value = typeof props.value === "string" ? props.value : "";
 
@@ -108,6 +145,18 @@ const SpellArea = forwardRef(function SpellArea({ bare, onFocus, ...props }, ref
     return () => { stop = true; clearTimeout(id); };
   }, [value, locale, active, bare, tick]);
 
+  useEffect(() => {
+    if (bare || !active || value.trim().length < 3) return;
+    let stop = false;
+    const id = setTimeout(async () => {
+      try {
+        const res = await checkLT(value, locale);
+        if (!stop && res) setLt(res);
+      } catch {}                                       // hors ligne / bloqué : le dictionnaire local reste
+    }, LT_PAUSE);
+    return () => { stop = true; clearTimeout(id); };
+  }, [value, locale, active, bare]);
+
   // Écrit dans le champ comme si la personne avait tapé (le onChange du parent est appelé normalement)
   const setValue = useCallback((v) => {
     const node = el.current;
@@ -116,8 +165,25 @@ const SpellArea = forwardRef(function SpellArea({ bare, onFocus, ...props }, ref
     node.dispatchEvent(new Event("input", { bubbles: true }));
   }, []);
 
-  const replace = (w, s) => setValue(value.replace(WORD, (m) => (m === w ? s : m)));
-  const ignore = (w) => { saveIgnored(w); loadSpeller(locale).then((sp) => { sp.add(w); setTick((n) => n + 1); }).catch(() => {}); };
+  // Liste affichée : d'abord LanguageTool, puis les mots inconnus du dictionnaire local qu'il n'a pas relevés
+  const ign = new Set(readIgnored());
+  const items = [];
+  for (const m of lt || []) {
+    if (!value.includes(m.frag) || ign.has(m.frag)) continue;
+    items.push({ key: `lt|${m.offset}|${m.frag}`, text: m.frag, sug: m.sug, title: m.message, offset: m.offset });
+  }
+  for (const l of mistakes) {
+    if (ign.has(l.w) || items.some((i) => i.text.includes(l.w))) continue;
+    items.push({ key: `w|${l.w}`, text: l.w, sug: l.sug, local: true });
+  }
+  const shown = items.slice(0, MAX_SHOWN);
+
+  const replace = (it, s) => {
+    if (it.local) return setValue(value.replace(WORD, (m) => (m === it.text ? s : m)));
+    const at = value.substr(it.offset, it.text.length) === it.text ? it.offset : value.indexOf(it.text);   // le texte a pu bouger depuis la vérification
+    if (at >= 0) setValue(value.slice(0, at) + s + value.slice(at + it.text.length));
+  };
+  const ignore = (w) => { saveIgnored(w); loadSpeller(locale).then((sp) => sp.add(w)).catch(() => {}).finally(() => setTick((n) => n + 1)); };
 
   if (bare) return <textarea ref={setRef} spellCheck lang={locale} autoCorrect="on" autoCapitalize="sentences" onFocus={onFocus} {...props} />;
 
@@ -125,20 +191,21 @@ const SpellArea = forwardRef(function SpellArea({ bare, onFocus, ...props }, ref
     <>
       <textarea ref={setRef} spellCheck lang={locale} autoCorrect="on" autoCapitalize="sentences"
         onFocus={(e) => { setActive(true); onFocus?.(e); }} {...props} />
-      {mistakes.length > 0 && (
-        <div className="mt-1 flex flex-wrap gap-1 text-xs text-left font-sans font-normal">
-          {mistakes.map(({ w, sug }) => (
-            <span key={w} className="inline-flex items-center gap-1.5 rounded-md bg-red-500/10 border border-red-500/30 px-1.5 py-0.5">
-              <span className="text-red-300 line-through decoration-red-400/70">{w}</span>
-              {sug.map((s) => (
-                <button key={s} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => replace(w, s)}
+      {shown.length > 0 && (
+        <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-left font-sans font-normal">
+          {shown.map((it) => (
+            <span key={it.key} title={it.title || undefined} className="inline-flex items-center gap-1.5 rounded-md bg-red-500/10 border border-red-500/30 px-1.5 py-0.5">
+              <span className="text-red-300 line-through decoration-red-400/70">{it.text}</span>
+              {it.sug.map((s) => (
+                <button key={s} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => replace(it, s)}
                   className="text-amber-300 hover:text-amber-200 hover:underline">{s}</button>
               ))}
               <button type="button" title={tr("spell.ignore")} aria-label={tr("spell.ignore")}
-                onMouseDown={(e) => e.preventDefault()} onClick={() => ignore(w)}
+                onMouseDown={(e) => e.preventDefault()} onClick={() => ignore(it.text)}
                 className="text-neutral-500 hover:text-white">✕</button>
             </span>
           ))}
+          {lt && <a href="https://languagetool.org" target="_blank" rel="noopener" className="ml-auto text-[10px] text-neutral-600 hover:text-neutral-400">LanguageTool</a>}
         </div>
       )}
     </>
