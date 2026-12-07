@@ -104,6 +104,7 @@ export default function Control() {
   const [planActive, setPlanActive] = useState(null);      // élément du plan de culte en cours
   const [shown, setShown] = useState(null);               // exactement ce qui est envoyé à l'écran
   const [blank, setBlank] = useState(false);
+  const [bgOn, setBgOn] = useState(true);                   // fond d'écran affiché (true) ou retiré (false : écran noir uni)
   const [layout, setLayout] = useState("full");            // « full » = plein écran, « band » = bandeau en bas (temps de prière, direct)
   const [dset, setDset] = useState(DEFAULT_SETTINGS);                 // réglages de l'écran (bandeau / plein écran)
   const [logo, setLogo] = useState(null);                              // logo PNG de l'écran
@@ -145,7 +146,7 @@ export default function Control() {
     if (window.matchMedia("(min-width: 1024px)").matches) searchRef.current?.focus();
   }, [tab]);
 
-  stateRef.current = { shown, live, livePage, slideLive, liveKind, blank, screenBg, screenText, mediaLive, layout, dset, logo };
+  stateRef.current = { shown, live, livePage, slideLive, liveKind, blank, screenBg, screenText, mediaLive, layout, bgOn, dset, logo };
 
   // Plusieurs personnes peuvent piloter le même écran : chaque console reçoit ce que les autres projettent,
   // donc tout le monde voit la même chose à l'écran et ← → repartent du bon endroit.
@@ -163,6 +164,7 @@ export default function Control() {
       if (m.liveKind) setLiveKind(m.liveKind);
       if (m.blank !== undefined) setBlank(m.blank);
       if (m.layout) setLayout(m.layout);
+      if (m.bgOn !== undefined) setBgOn(m.bgOn !== false);
       setMediaLive(m.media || null);
     };
     // profils « Chants » et « Annonces » : ils ne voient que leur propre contenu (chants / annonces), le reste s'affiche « écran utilisé »
@@ -187,15 +189,17 @@ export default function Control() {
       if (m.type === "mediaStatus") { setMediaStatus(m.status); return; }
       if (m.type === "speaker?") { const st = stateRef.current; if (st.shown || st.blank) ch.current?.postMessage({ type: "speakerState", shown: st.shown, blank: st.blank }); return; }
       if (m.type === "bg?" || m.type === "display?") {
-        const { screenBg: b, screenText: t, layout: l, dset: ds, logo: lg } = stateRef.current;
+        const { screenBg: b, screenText: t, layout: l, bgOn: bo, dset: ds, logo: lg } = stateRef.current;
         if (b || t) ch.current?.postMessage({ type: "bg", bg: b, textColor: t });
         ch.current?.postMessage({ type: "settings", settings: ds });
         if (lg) ch.current?.postMessage({ type: "logo", logo: lg });
         if (l && l !== "full") ch.current?.postMessage({ type: "layout", mode: l });
+        if (bo === false) ch.current?.postMessage({ type: "bgvis", on: false });
         if (m.type === "display?") sendSnapshot();      // l'écran vient de s'ouvrir ou de se reconnecter : état complet
         return;
       }
       if (m.type === "layout") { setLayout(m.mode === "band" ? "band" : "full"); return; }
+      if (m.type === "bgvis") { setBgOn(m.on !== false); return; }
       if (chantsOnly && (m.type === "show" || m.type === "update") && hide(m)) {
         setShown(OTHER); setLive(null); setSlideLive(null);
         return;
@@ -221,7 +225,7 @@ export default function Control() {
       } else if (m.type === "sync?") {
         // quelqu'un vient d'ouvrir la console : on lui dit ce qui est à l'écran
         const st = stateRef.current;
-        if (st.shown || st.blank) ch.current?.postMessage({ type: "state", to: m.by?.id, shown: st.shown, r: st.live, page: st.livePage, s: st.slideLive, media: st.mediaLive, liveKind: st.liveKind, blank: st.blank, layout: st.layout });
+        if (st.shown || st.blank) ch.current?.postMessage({ type: "state", to: m.by?.id, shown: st.shown, r: st.live, page: st.livePage, s: st.slideLive, media: st.mediaLive, liveKind: st.liveKind, blank: st.blank, layout: st.layout, bgOn: st.bgOn });
       } else if (m.type === "state" && m.to === me.id) applyState(m);
     };
     ch.current = openScreen(church.token, onRemote, {
@@ -681,6 +685,14 @@ export default function Control() {
     setLayout(mode);
     ch.current?.postMessage({ type: "layout", mode });
     setLastBy(null);
+  };
+
+  // fond d'écran affiché / retiré (le texte reste, sur fond noir uni)
+  const toggleBg = () => {
+    if (!canProject || isOrateur) return;
+    const on = !bgOn;
+    setBgOn(on);
+    ch.current?.postMessage({ type: "bgvis", on });
   };
 
   // ───── plan de culte (Supabase, partagé entre appareils) ─────
@@ -1216,7 +1228,9 @@ export default function Control() {
           )}
 
           {tab !== "annonces" && !isOrateur && (
-          <div className="mt-2 lg:mt-3 grid grid-cols-2 gap-1 rounded-lg bg-neutral-800 p-1" role="group" aria-label={tr("pg.layoutAria")}>
+          <div className="mt-2 lg:mt-3 grid grid-cols-3 gap-1 rounded-lg bg-neutral-800 p-1" role="group" aria-label={tr("pg.layoutAria")}>
+            <button onClick={toggleBg} disabled={!canProject} aria-pressed={bgOn} title={bgOn ? tr("scr.bgHide") : tr("scr.bgShow")}
+              className={`rounded-md py-1.5 text-sm transition duration-100 active:scale-95 disabled:opacity-40 disabled:pointer-events-none border ${bgOn ? "border-sky-400/60 bg-sky-400/15 text-sky-200" : "border-neutral-600 text-neutral-400 hover:bg-neutral-700 line-through"}`}>{tr("scr.bg")}</button>
             {[["full", tr("scr.layoutFull")], ["band", tr("scr.layoutBand")]].map(([k, l]) => (
               <button key={k} onClick={() => setLayoutMode(k)} disabled={!canProject} aria-pressed={layout === k}
                 className={`rounded-md py-1.5 text-sm transition duration-100 active:scale-95 disabled:opacity-40 disabled:pointer-events-none ${layout === k ? "bg-amber-400 text-black font-medium" : "text-neutral-300 hover:bg-neutral-700"}`}>{l}</button>

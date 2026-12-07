@@ -16,6 +16,7 @@ export default function Display() {
   const tr = useT();
   const [v, setV] = useState(null);
   const [blank, setBlank] = useState(false);
+  const [bgOn, setBgOn] = useState(true);                // fond affiché (true) ou retiré (false : fond noir uni)
   const [bg, setBg] = useState(null);                     // fond choisi dans l'Administration
   const [layout, setLayout] = useState("full");           // « full » plein écran, « band » bandeau en bas (temps de prière, direct)
   const [transparent, setTransparent] = useState(false);  // /display?k=…&transparent=1 : fond transparent, pour OBS / vMix
@@ -67,6 +68,7 @@ export default function Display() {
       // L'écran ne dépend donc plus d'un message passé : recharger la page ne le laisse plus vide.
       if (m.type === "snapshot") {
         setBg(m.bg || null);
+        setBgOn(m.bgOn !== false);
         setTextColor(m.textColor || "#ffffff");
         if (m.settings) { const c = mergeSettings(m.settings); setCfg(c); saveSettings(c); }
         setLayout(m.layout === "band" ? "band" : "full");
@@ -77,6 +79,7 @@ export default function Display() {
       if (m.type === "settings") { const c = mergeSettings(m.settings); setCfg(c); saveSettings(c); return; }
       if (m.type === "logo") { setLogo(m.logo || null); saveLogo(m.logo || null); return; }
       if (m.type === "layout") { setLayout(m.mode === "band" ? "band" : "full"); return; }
+      if (m.type === "bgvis") { setBgOn(m.on !== false); return; }
       if (m.type === "bg") { setBg(m.bg || null); setTextColor(m.textColor || "#ffffff"); return; }
       if (m.type === "show") { resume.current = { url: null, t: 0 }; setV(m); }   // l'écran noir reste noir : seul « Noir » / Ctrl+E le désactive
       if (m.type === "update") setV(m);            // changement de version : l'écran noir reste noir
@@ -170,7 +173,7 @@ export default function Display() {
 
   return (
     <div className={`fixed inset-0 ${transparent ? "" : "bg-black"} text-white flex flex-col ${band ? "justify-end" : "justify-center"}`}
-         style={{ ...(band ? { padding: "4vh 6vw" } : { padding: `${F.padTop}vh ${F.padX}vw ${F.padBottom}vh` }), ...(transparent ? {} : bgStyle(blank ? null : bg)), color: textColor, ...(idle ? { cursor: "none" } : {}) }}
+         style={{ ...(band ? { padding: "4vh 6vw" } : { padding: `${F.padTop}vh ${F.padX}vw ${F.padBottom}vh` }), ...(transparent ? {} : bgStyle(blank || !bgOn ? null : bg)), color: textColor, ...(idle ? { cursor: "none" } : {}) }}
          onClick={() => { unmute(); if (!document.fullscreenElement && !forcedMute && !transparent) toggleFs(); }}>
       {!blank && v && v.kind === "media" && (
         <div key={`m|${v.url}`} className={"absolute inset-0 bg-black flex items-center justify-center" + fxc} style={fxs}>
