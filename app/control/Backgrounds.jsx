@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useT } from "@/lib/i18n/client";
+import { THEME_IDS, DEFAULT_THEME, themeCss } from "@/lib/verseThemes";
 
 export const MAX_BG = 3;
 export const DEFAULT_TEXT = "#ffffff";
@@ -10,6 +11,7 @@ const TEXT_SWATCHES = [["#ffffff", "bg.white"], ["#facc15", "bg.yellow"], ["#fbb
 export const bgStyle = (bg, dim = 0) => {
   if (!bg) return undefined;
   if (bg.type === "color") return { backgroundColor: bg.value };
+  if (bg.type === "theme") return { backgroundImage: themeCss(bg.value) };
   const shade = dim ? `linear-gradient(rgba(0,0,0,${dim}),rgba(0,0,0,${dim})), ` : "";
   return { backgroundImage: `${shade}url(${bg.value})`, backgroundSize: "cover", backgroundPosition: "center" };
 };
@@ -35,7 +37,7 @@ export async function fileToBg(file) {
 }
 
 // Panneau de l'administration : 3 emplacements maximum, un seul fond actif pour tout l'écran.
-export default function Backgrounds({ slots, active, onPick, onSet, onRemove, textColor = DEFAULT_TEXT, onText }) {
+export default function Backgrounds({ slots, active, onPick, onSet, onRemove, textColor = DEFAULT_TEXT, onText, theme = null, onTheme }) {
   const t = useT();
   const [busy, setBusy] = useState(-1);
   const [err, setErr] = useState("");
@@ -49,6 +51,27 @@ export default function Backgrounds({ slots, active, onPick, onSet, onRemove, te
 
   return (
     <div>
+      {onTheme && (
+        <div className="mb-4">
+          <div className="text-sm font-medium mb-2">{t("theme.title")}</div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {THEME_IDS.map((id) => {
+              const on = theme ? theme === id : active < 0 && id === DEFAULT_THEME;
+              return (
+                <button key={id} type="button" onClick={() => onTheme(id)} aria-pressed={on}
+                  className={`text-left rounded-lg border-2 overflow-hidden transition duration-100 active:scale-95 ${on ? "border-amber-400" : "border-neutral-600 hover:border-neutral-400"}`}>
+                  <div className="relative aspect-video" style={{ backgroundImage: themeCss(id) }}>
+                    <span className="absolute inset-y-0 left-0 w-[40%]" style={{ background: "rgba(5,10,40,.55)", clipPath: "polygon(0 0,100% 0,47% 100%,0 100%)" }} />
+                    {on && <span className="absolute bottom-1.5 right-1.5 rounded bg-amber-400 text-white text-xs font-medium px-2 py-0.5">{t("bg.chosen")}</span>}
+                  </div>
+                  <div className="px-2 py-1.5 text-xs bg-neutral-900">{t("theme." + id)}{id === DEFAULT_THEME ? <span className="text-neutral-500"> · {t("theme.default")}</span> : null}</div>
+                </button>
+              );
+            })}
+          </div>
+          <div className="text-xs text-neutral-500 mt-3 mb-1">{t("theme.orOwn")}</div>
+        </div>
+      )}
       <div className="grid grid-cols-3 gap-3">
         {slots.map((bg, i) => bg ? (
           <div key={i} role="button" tabIndex={0} onClick={() => onPick(active === i ? -1 : i)}
@@ -83,10 +106,10 @@ export default function Backgrounds({ slots, active, onPick, onSet, onRemove, te
           </div>
         ))}
       </div>
-      <button onClick={() => onPick(-1)}
+      {!onTheme && <button onClick={() => onPick(-1)}
         className={`w-full mt-3 rounded-lg py-2 text-sm transition duration-100 active:scale-95 ${active < 0 ? "bg-neutral-600 text-white" : "bg-neutral-900 hover:bg-neutral-700 text-neutral-300"}`}>
         {t("bg.none")}
-      </button>
+      </button>}
       {err && <p className="text-xs text-red-400 mt-2">{err}</p>}
 
       {onText && (

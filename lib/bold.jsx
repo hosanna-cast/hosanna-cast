@@ -38,7 +38,7 @@ export function setColorRange(ranges, s, e, color) {
 }
 
 // gras, souligné et/ou couleur : les listes de plages peuvent se chevaucher
-export function RichText({ text, bold, under, hue }) {
+export function RichText({ text, bold, under, hue, mark }) {
   const b = mergeRanges(bold);
   const u = mergeRanges(under);
   const h = (hue || []).filter(([a, z]) => z > a);
@@ -53,7 +53,7 @@ export function RichText({ text, bold, under, hue }) {
     const isU = inR(u, pts[k]);
     const col = colorAt(pts[k]);
     out.push(isB || isU || col
-      ? <span key={k} className={`${isB ? "font-bold" : ""} ${isU ? "underline underline-offset-[0.12em] decoration-[0.06em]" : ""}`} style={col ? { color: col } : undefined}>{part}</span>
+      ? <span key={k} className={`${isB ? "font-bold" : ""} ${isU ? "underline underline-offset-[0.12em] decoration-[0.06em]" : ""}`} style={(isB && mark) || col ? { ...(isB && mark ? mark : null), ...(col ? { color: col } : null) } : undefined}>{part}</span>
       : part);
   }
   return <>{out}</>;

@@ -8,6 +8,11 @@ import ColsText from "@/lib/ColsText";
 import { DEFAULT_SETTINGS, mergeSettings, loadSettings, saveSettings, loadLogo, saveLogo } from "@/lib/displaySettings";
 import { useWakeLock } from "@/lib/useWakeLock";
 import { useT } from "@/lib/i18n/client";
+import { Poppins } from "next/font/google";
+import { VerseBackdrop, VerseRef, VerseLogo, markStyle } from "./VerseTheme";
+import { DEFAULT_THEME, THEMES } from "@/lib/verseThemes";
+
+const poppins = Poppins({ subsets: ["latin"], weight: ["500", "600", "700", "800"], display: "swap" });
 
 // messages dont l'écran confirme la réception à la console (sans confirmation, elle renvoie l'état complet)
 const ACKED = new Set(["show", "update", "clear", "blank", "snapshot"]);
@@ -103,11 +108,17 @@ export default function Display() {
     return () => ch.close();
   }, []);
 
+  // habillage « Scène » des versets bibliques : fond « thème » choisi dans l'Administration (par défaut : océan).
+  // Un fond image ou couleur, le bandeau, le mode OBS, le fond retiré, les chants, notes, comparaisons et médias gardent leur affichage.
+  const themeId = !bg ? DEFAULT_THEME : bg.type === "theme" && THEMES[bg.value] ? bg.value : null;
+  const themed = !!themeId && !transparent && bgOn && layout !== "band" && !blank && !!v && !v.kind && !v.cols && !!v.ref;
+
   // ajuste la taille du texte pour qu'il tienne toujours à l'écran
   useLayoutEffect(() => {
     if (!v || blank || v.kind === "media" || !txt.current || !box.current) return;
     // plein écran : taille max réglable ; bandeau : taille de départ proportionnelle à sa hauteur
     let size = layout === "band" ? Math.min(120, Math.round(52 * cfg.band.height / 20)) : cfg.full.maxFont;
+    if (themed) size = Math.min(size, Math.round(window.innerHeight * 0.065));   // habillage : texte limité à ~6,5 % de la hauteur de l'écran
     txt.current.style.fontSize = size + "px";
     const cs = getComputedStyle(box.current);
     const room = box.current.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);   // place réelle pour le texte
@@ -122,7 +133,7 @@ export default function Display() {
       if (txt.current.scrollHeight <= room) hi = mid; else lo = mid + 1;
     }
     txt.current.style.fontSize = start - 3 * lo + "px";
-  }, [v, blank, layout, cfg, logo]);
+  }, [v, blank, layout, cfg, logo, themed]);
 
   // vidéo : démarre toute seule ; si le navigateur refuse le son, elle démarre sans son (un clic le réactive)
   // la console sait ainsi si la vidéo joue vraiment (et pourquoi pas)
@@ -161,7 +172,7 @@ export default function Display() {
   const logoLeft = B.logoSide === "left";
   // le logo s'affiche en haut à droite, avec ou sans fond (ne dépend plus du fond reçu : un fond perdu en route ne le cache plus) (sauf s'il est déjà montré par le bandeau / plein écran, ou en écran noir / vidéo)
   const logoShownByLayout = band ? bandLogo : (fullLogo && v && v.kind !== "media");
-  const bgLogo = logo && !blank && !logoShownByLayout && !(v && v.kind === "media");
+  const bgLogo = logo && !blank && !logoShownByLayout && !themed && !(v && v.kind === "media");
   const vAlign = { top: "items-start", center: "items-center", bottom: "items-end" }[F.valign];
   // transition douce : le contenu est remonté (donc rejoué en fondu) quand le texte, la page ou la mise en page change ;
   // un changement de gras / souligné ne rejoue rien. L'écran noir, lui, est toujours instantané.
@@ -242,7 +253,21 @@ export default function Display() {
           <div className="text-center text-[2.2vh] pt-[1.5vh]">{v.ref}</div>
         </div>
       )}
-      {!band && !blank && v && v.kind !== "chant" && v.kind !== "media" && (
+      {themed && (
+        <>
+          <VerseBackdrop theme={themeId} />
+          <VerseLogo theme={themeId} logo={logo} />
+          <div key={fadeKey} className={"absolute inset-0" + fxc} style={fxs}>
+            <VerseRef theme={themeId} refText={v.ref} version={v.version} pg={pg} font={poppins.style.fontFamily} />
+            <div ref={box} className="absolute flex items-center overflow-hidden" style={{ left: "41%", right: "5.5%", top: "8%", bottom: "8%" }}>
+              <p ref={txt} className="w-full whitespace-pre-line" style={{ fontFamily: poppins.style.fontFamily, fontWeight: 700, lineHeight: 1.42, textShadow: "0 0.3vh 1.4vh rgba(0,0,0,.4)" }}>
+                <RichText text={v.text} bold={v.bold} under={v.under} hue={v.hue} mark={markStyle(themeId)} />
+              </p>
+            </div>
+          </div>
+        </>
+      )}
+      {!themed && !band && !blank && v && v.kind !== "chant" && v.kind !== "media" && (
         <div key={fadeKey} className={"flex-1 flex flex-col min-h-0" + fxc} style={fxs}>
           <div ref={box} className={`flex-1 flex ${vAlign} min-h-0`}>
             <p ref={txt} className={`leading-snug font-serif whitespace-pre-line ${v.kind === "slide" ? "w-full text-center" : ""}`}>{v.cols ? <ColsText cols={v.cols} /> : <RichText text={v.text} bold={v.bold} under={v.under} hue={v.hue} />}</p>
