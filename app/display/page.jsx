@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { openScreen } from "@/lib/screen";
 import { uuid } from "@/lib/uuid";
-import { DEFAULT_SETTINGS, mergeSettings, loadSettings, saveSettings, loadLogo, saveLogo } from "@/lib/displaySettings";
+import { DEFAULT_SETTINGS, mergeSettings, loadSettings, saveSettings, loadLogo, saveLogo, loadBgState, saveBgState } from "@/lib/displaySettings";
 import { useWakeLock } from "@/lib/useWakeLock";
 import { useT } from "@/lib/i18n/client";
 import Screen from "./Screen";
@@ -31,7 +31,12 @@ export default function Display() {
   const [isFs, setIsFs] = useState(false);
   const [hint, setHint] = useState(true);                  // rappel « clic = plein écran », quelques secondes après l'ouverture
 
-  const enterFs = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => {}); };
+  // plein écran : on réessaie pendant le même clic (le 1er essai peut tomber avant que la fenêtre ait le focus)
+  const enterFs = (tries = 3) => {
+    if (document.fullscreenElement) return;
+    const p = document.documentElement.requestFullscreen?.({ navigationUI: "hide" });
+    if (p && p.catch) p.catch(() => { if (tries > 1) setTimeout(() => enterFs(tries - 1), 150); });
+  };
   const toggleFs = () => {
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     else enterFs();
@@ -42,15 +47,19 @@ export default function Display() {
     const onFs = () => setIsFs(!!document.fullscreenElement);
     const onKey = (e) => { if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey) toggleFs(); };
     // un seul geste (clic ou touche) n'importe où dans la fenêtre : plein écran (les navigateurs l'exigent)
-    const first = () => { if (!new URLSearchParams(location.search).get("transparent")) enterFs(); };
+    const first = () => { if (!document.fullscreenElement && !new URLSearchParams(location.search).get("transparent")) enterFs(); };
+    // la console (qui m'a ouvert par un clic) me délègue le geste : plein écran sans clic dans cette fenêtre
+    const onMsg = (e) => { if (e.origin === location.origin && e.data?.hc === "fs") enterFs(); };
+    window.addEventListener("message", onMsg);
+    try { window.opener?.postMessage({ hc: "ready" }, location.origin); } catch {}
     wake();
     first();                                            // tentative immédiate (réussit si la fenêtre a été ouverte par un clic de la console)
     const hintTimer = setTimeout(() => setHint(false), 9000);
     window.addEventListener("mousemove", wake);
     window.addEventListener("keydown", onKey);
-    window.addEventListener("pointerdown", first);
+    for (const ev of ["pointerdown", "mouseup", "click", "touchend", "keydown"]) window.addEventListener(ev, first);
     document.addEventListener("fullscreenchange", onFs);
-    return () => { clearTimeout(t); clearTimeout(hintTimer); window.removeEventListener("mousemove", wake); window.removeEventListener("keydown", onKey); window.removeEventListener("pointerdown", first); document.removeEventListener("fullscreenchange", onFs); };
+    return () => { window.removeEventListener("message", onMsg); clearTimeout(t); clearTimeout(hintTimer); window.removeEventListener("mousemove", wake); window.removeEventListener("keydown", onKey); for (const ev of ["pointerdown", "mouseup", "click", "touchend", "keydown"]) window.removeEventListener(ev, first); document.removeEventListener("fullscreenchange", onFs); };
   }, []);
 
   useEffect(() => {
@@ -62,6 +71,8 @@ export default function Display() {
       document.documentElement.style.background = "transparent";
       document.body.style.background = "transparent";
     }
+    const cached = loadBgState();
+    if (cached) { setBg(cached.bg); setTheme(cached.theme); if (cached.textColor) setTextColor(cached.textColor); }
     setCfg(loadSettings());                          // dernière version reçue, gardée sur cet appareil (avant que la console réponde)
     setLogo(loadLogo());
     const ch = openScreen(token, (m) => {
@@ -73,6 +84,7 @@ export default function Display() {
         setWall(!!m.wall);
         setTheme(m.theme || null);
         setTextColor(m.textColor || "#ffffff");
+        saveBgState(m.bg, m.theme, m.textColor || "#ffffff");
         if (m.settings) { const c = mergeSettings(m.settings); setCfg(c); saveSettings(c); }
         setLayout(m.layout === "band" ? "band" : "full");
         setBlank(!!m.blank);
@@ -83,7 +95,7 @@ export default function Display() {
       if (m.type === "logo") { setLogo(m.logo || null); saveLogo(m.logo || null); return; }
       if (m.type === "layout") { setLayout(m.mode === "band" ? "band" : "full"); return; }
       if (m.type === "wall") { setWall(!!m.on); return; }
-      if (m.type === "bg") { setBg(m.bg || null); setTheme(m.theme || null); setTextColor(m.textColor || "#ffffff"); return; }
+      if (m.type === "bg") { setBg(m.bg || null); setTheme(m.theme || null); setTextColor(m.textColor || "#ffffff"); saveBgState(m.bg, m.theme, m.textColor || "#ffffff"); return; }
       if (m.type === "show") { resume.current = { url: null, t: 0 }; setWall(false); setV(m); }   // l'écran noir reste noir : seul « Noir » / Ctrl+E le désactive
       if (m.type === "update") { setWall(false); setV(m); }            // changement de version : l'écran noir reste noir
       if (m.type === "clear") setV(null);

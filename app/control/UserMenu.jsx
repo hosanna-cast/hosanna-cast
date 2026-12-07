@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { roleLabel } from "@/lib/roles";
 import { useT } from "@/lib/i18n/client";
 import LangSwitch from "../LangSwitch";
-import { canPlaceWindows, openOnSecondScreen } from "@/lib/secondScreen";
+import { canPlaceWindows, openOnSecondScreen, prepareScreens } from "@/lib/secondScreen";
 
 const Icon = ({ d, className = "h-4 w-4" }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">

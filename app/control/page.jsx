@@ -11,7 +11,7 @@ import WebImage from "./WebImage";
 import { useAnnoncesUi, AnnoncesAdd, AnnoncesSections, AnnoncesGrid } from "./AnnoncesPanel";
 import { bgStyle } from "./Backgrounds";
 import { ScreenPreview } from "../display/Screen";
-import { openOnSecondScreen } from "@/lib/secondScreen";
+import { openOnSecondScreen, prepareScreens } from "@/lib/secondScreen";
 import { useChurch } from "@/lib/church";
 import UserMenu from "./UserMenu";
 import { DEFAULT_SETTINGS, mergeSettings, loadSettings, saveSettings, loadLogo, saveLogo } from "@/lib/displaySettings";
@@ -274,6 +274,7 @@ export default function Control() {
   const copyScreen = () => navigator.clipboard?.writeText(screenUrl()).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
   // « Afficher sur l'appareil » : ouvre l'écran de projection sur le projecteur branché à cet appareil (2ᵉ écran si disponible),
   // le rouvre / le ferme d'un clic. La fenêtre demande l'état complet à son ouverture : elle n'est jamais vide.
+  useEffect(() => { prepareScreens(); }, []);            // liste des écrans mémorisée : le bouton ouvre l'écran sur le projecteur instantanément, en plein écran
   const deviceWin = useRef(null);
   const [deviceOn, setDeviceOn] = useState(false);
   useEffect(() => {
