@@ -155,7 +155,7 @@ export default function VoiceRefs({ resolve, similar, onPick, canProject }) {
           className={`rounded-lg px-3 py-1.5 text-sm transition duration-100 active:scale-95 disabled:opacity-40 disabled:pointer-events-none ${on ? "bg-red-500 text-white font-medium" : "bg-neutral-800 hover:bg-neutral-700"}`}>
           {on ? tr("vr.on") : tr("vr.off")}
         </button>
-        <span className="rounded-full bg-sky-400/15 text-sky-300 text-[10px] uppercase tracking-wide px-2 py-0.5">{tr("vr.test")}</span>
+          
         {on && <span className={`text-xs ${listening ? "text-red-300" : "text-neutral-500"}`} role="status">{listening ? tr("vr.listening") : tr("vr.reconnecting")}</span>}
         <button onClick={() => setShowSet((s) => !s)} aria-expanded={showSet} title={tr("vr.settingsTip")}
           className="ml-auto rounded-lg px-2 py-1.5 text-sm bg-neutral-800 hover:bg-neutral-700 transition duration-100 active:scale-95">⚙</button>
