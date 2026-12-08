@@ -49,6 +49,6 @@ export async function POST(req) {
   if (!upd?.length) await admin.from("profiles").insert({ user_id: uid, first_name: first, last_name: last });
 
   const { data: ch } = await supabase.from("churches").select("name").eq("id", m.church_id).maybeSingle();
-  const sent = await deliver(admin, req, { channel, locale: b.locale, role, email, name: [first, last].filter(Boolean).join(" "), church: ch?.name || "" });
+  const sent = await deliver(req, { userId: uid, channel, locale: b.locale, role, email, name: [first, last].filter(Boolean).join(" "), church: ch?.name || "" });
   return NextResponse.json({ ok: true, sent });
 }
