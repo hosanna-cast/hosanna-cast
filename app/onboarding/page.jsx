@@ -18,6 +18,7 @@ export default function Onboarding() {
     const { error } = await createClient().rpc("create_church", { church_name: name });
     setBusy(false);
     if (error) return setMsg(error.message);
+    await fetch("/api/welcome", { method: "POST" }).catch(() => {});
     router.push("/control"); router.refresh();
   };
 

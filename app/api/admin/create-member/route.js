@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ROLE_IDS, normalizeRole } from "@/lib/roles";
 import { getT } from "@/lib/i18n/server";
+import { randomBytes } from "crypto";
+import { deliver } from "@/lib/welcomeMessage";
 
 const fail = (error, status = 400) => NextResponse.json({ error }, { status });
 
@@ -21,10 +23,11 @@ export async function POST(req) {
   const first = String(b.first || "").trim();
   const last = String(b.last || "").trim();
   const email = String(b.email || "").trim().toLowerCase();
-  const password = String(b.password || "");
+  const channel = b.channel;
+  const password = randomBytes(24).toString("base64url");   // jamais montré : la personne choisit le sien via le lien
   const role = b.role;
   if (!first || !email.includes("@")) return fail(t("api.firstEmailRequired"));
-  if (password.length < 8) return fail(t("api.passwordShort"));
+  if (!["email", "whatsapp"].includes(channel)) return fail(t("msg.channelRequired"));
   if (!ROLE_IDS.includes(role)) return fail(t("api.unknownRole"));
 
   // 3) création du compte (clé « service » à ajouter dans Vercel)
@@ -35,7 +38,7 @@ export async function POST(req) {
     return fail(`Clé non reçue par ce déploiement. Environnement : ${process.env.VERCEL_ENV || "inconnu"} · variables Supabase vues : ${seen}`, 500);
   }
 
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { must_change_password: true } });
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   if (error) return fail(/already|registered|exists/i.test(error.message) ? t("api.emailExists") : error.message);
   const uid = data.user.id;
 
@@ -45,5 +48,7 @@ export async function POST(req) {
   const { data: upd } = await admin.from("profiles").update({ first_name: first, last_name: last }).eq("user_id", uid).select("user_id");
   if (!upd?.length) await admin.from("profiles").insert({ user_id: uid, first_name: first, last_name: last });
 
-  return NextResponse.json({ ok: true });
+  const { data: ch } = await supabase.from("churches").select("name").eq("id", m.church_id).maybeSingle();
+  const sent = await deliver(admin, req, { channel, locale: b.locale, role, email, name: [first, last].filter(Boolean).join(" "), church: ch?.name || "" });
+  return NextResponse.json({ ok: true, sent });
 }

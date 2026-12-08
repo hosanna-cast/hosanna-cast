@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ROLE_IDS, normalizeRole } from "@/lib/roles";
 import { getT } from "@/lib/i18n/server";
+import { deliver } from "@/lib/welcomeMessage";
 
 const fail = (error, status = 400) => NextResponse.json({ error }, { status });
 
@@ -28,7 +29,7 @@ async function lastAdmin(admin, churchId) {
   return (count ?? 0) <= 1;
 }
 
-// Modifier un profil : prénom, nom, email, profil (rôle) et, si renseigné, nouveau mot de passe provisoire
+// Modifier un profil : prénom, nom, email, profil (rôle)
 export async function PATCH(req) {
   const b = await req.json().catch(() => ({}));
   const t = await getT();
@@ -39,25 +40,18 @@ export async function PATCH(req) {
   const first = String(b.first || "").trim();
   const last = String(b.last || "").trim();
   const email = String(b.email || "").trim().toLowerCase();
-  const password = String(b.password || "");
   const role = b.role;
   if (!first) return fail(t("api.firstRequired"));
   if (!email.includes("@")) return fail(t("api.emailInvalid"));
-  if (password && password.length < 8) return fail(t("api.passwordShort"));
   if (!ROLE_IDS.includes(role)) return fail(t("api.unknownRole"));
   if (targetRole === "admin" && role !== "admin" && (await lastAdmin(admin, m.church_id)))
     return fail(t("api.keepOneAdmin"));
 
-  // compte (email, mot de passe)
+  // compte (email)
   const { data: cur, error: e0 } = await admin.auth.admin.getUserById(b.userId);
   if (e0 || !cur?.user) return fail(t("api.accountNotFound"), 404);
   const attrs = {};
   if (email !== (cur.user.email || "").toLowerCase()) { attrs.email = email; attrs.email_confirm = true; }
-  if (password) {
-    attrs.password = password;
-    // mot de passe provisoire : la personne devra le changer à sa prochaine connexion (sauf si c'est soi-même)
-    if (b.userId !== user.id) attrs.app_metadata = { ...(cur.user.app_metadata || {}), must_change_password: true };
-  }
   if (Object.keys(attrs).length) {
     const { error } = await admin.auth.admin.updateUserById(b.userId, attrs);
     if (error) return fail(/already|registered|exists/i.test(error.message) ? t("api.emailExists") : error.message);
@@ -70,6 +64,25 @@ export async function PATCH(req) {
   if (!upd?.length) await admin.from("profiles").insert({ user_id: b.userId, first_name: first, last_name: last });
 
   return NextResponse.json({ ok: true });
+}
+
+// Renvoyer le lien « choisir mon mot de passe » (e-mail ou WhatsApp)
+export async function POST(req) {
+  const b = await req.json().catch(() => ({}));
+  const t = await getT();
+  const g = await guard(b.userId, t);
+  if (g.err) return g.err;
+  const { m, admin, targetRole } = g;
+  if (!["email", "whatsapp"].includes(b.channel)) return fail(t("msg.channelRequired"));
+  const [{ data: u }, { data: p }, { data: ch }] = await Promise.all([
+    admin.auth.admin.getUserById(b.userId),
+    admin.from("profiles").select("first_name, last_name").eq("user_id", b.userId).maybeSingle(),
+    admin.from("churches").select("name").eq("id", m.church_id).maybeSingle(),
+  ]);
+  if (!u?.user) return fail(t("api.accountNotFound"), 404);
+  const sent = await deliver(admin, req, { channel: b.channel, locale: b.locale, role: targetRole, email: u.user.email,
+    name: [p?.first_name, p?.last_name].filter(Boolean).join(" "), church: ch?.name || "" });
+  return NextResponse.json({ ok: true, sent });
 }
 
 // Supprimer un profil : le compte est supprimé définitivement

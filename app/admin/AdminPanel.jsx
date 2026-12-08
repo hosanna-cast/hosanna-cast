@@ -146,23 +146,18 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
   };
 
   // création directe d'un profil (email + mot de passe provisoire)
-  const EMPTY = { first: "", last: "", email: "", password: "", role: "standard" };
+  const EMPTY = { first: "", last: "", email: "", role: "standard", channel: "" };
   const [form, setForm] = useState(null);             // null = formulaire fermé
   const [creating, setCreating] = useState(false);
-  const [made, setMade] = useState(null);             // profil qui vient d'être créé { email, password }
+  const [made, setMade] = useState(null);             // résultat de l’invitation { email, channel, text, error }
   const setF = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
-  const genPassword = () => {
-    const chars = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    const r = crypto.getRandomValues(new Uint32Array(10));
-    setForm((f) => ({ ...f, password: Array.from(r, (n) => chars[n % chars.length]).join("") }));
-  };
   const createMember = async (e) => {
     e.preventDefault(); setMsg(null); setCreating(true);
     try {
-      const res = await fetch("/api/admin/create-member", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+      const res = await fetch("/api/admin/create-member", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, locale: churchLocale }) });
       const out = await res.json().catch(() => ({}));
       if (!res.ok) { setMsg(out.error || t("admin.createFail")); return; }
-      setMade({ email: form.email, password: form.password, first: form.first, roleId: form.role });
+      setMade({ email: form.email, ...out.sent });
       setForm(null);
       await load();
     } catch { setMsg(t("admin.connFail")); }
@@ -175,17 +170,8 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  // message d'accueil envoyé à la personne (WhatsApp ou copie)
   const [waNum, setWaNum] = useState("");
-  const welcome = (m) => {
-    const tt = makeT(churchLocale);                      // message écrit dans la langue par défaut de l'église
-    const why = tt(`admin.why.${m.roleId}`);
-    return tt("admin.welcome", { name: m.first || "", why: why.startsWith("admin.why.") ? tt("admin.why.standard") : why, link: `${location.origin}/login`, email: m.email, password: m.password });
-  };
-  const sendWhatsApp = (m) => {
-    const num = waNum.replace(/\D/g, "");              // chiffres seulement, avec l'indicatif du pays (ex. 230 57123456)
-    window.open(`https://wa.me/${num}?text=${encodeURIComponent(welcome(m))}`, "_blank", "noopener");
-  };
+  const waUrl = (text) => `https://wa.me/${waNum.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;   // sans numéro : choix du contact dans WhatsApp
 
   // modifier / supprimer un profil (API serveur : le compte lui-même est modifié ou supprimé)
   const [editId, setEditId] = useState(null);
@@ -196,18 +182,22 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
     const res = await fetch("/api/admin/member", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const out = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(out.error || t("admin.actionFail"));
+    return out;
   };
-  const startEdit = (u) => { setMsg(null); setMade(null); setEditId(u.user_id); setEdit({ first: u.first_name || "", last: u.last_name || "", email: u.email || "", role: u.role, password: "" }); };
-  const genEditPassword = () => {
-    const chars = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    const r = crypto.getRandomValues(new Uint32Array(10));
-    setEdit((x) => ({ ...x, password: Array.from(r, (n) => chars[n % chars.length]).join("") }));
+  const startEdit = (u) => { setMsg(null); setMade(null); setEditId(u.user_id); setEdit({ first: u.first_name || "", last: u.last_name || "", email: u.email || "", role: u.role }); };
+  const resend = async (channel) => {
+    setMsg(null); setSaving(true);
+    try {
+      const out = await api("POST", { userId: editId, channel, locale: churchLocale });
+      setMade({ email: edit.email, ...out.sent });
+      setEditId(null); setEdit(null);
+    } catch (err) { setMsg(err.message); }
+    finally { setSaving(false); }
   };
   const saveEdit = async (e) => {
     e.preventDefault(); setMsg(null); setSaving(true);
     try {
       await api("PATCH", { userId: editId, ...edit });
-      if (edit.password) setMade({ title: t("admin.updated"), email: edit.email, password: edit.password, first: edit.first, roleId: edit.role });
       setEditId(null); setEdit(null);
       await load();
     } catch (err) { setMsg(err.message); }
@@ -255,20 +245,22 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
         <div className="mt-5 pt-4 border-t border-neutral-700">
           <div className="flex items-center justify-between gap-3 mb-3">
             <h3 className="font-medium">{t("admin.team")}</h3>
-            {!form && <button onClick={() => { setMade(null); setForm({ ...EMPTY }); }} className="rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-medium text-sm px-3.5 py-1.5 active:scale-95 transition duration-100">{t("admin.addMember")}</button>}
+            {!form && <button onClick={() => { setMade(null); setWaNum(""); setForm({ ...EMPTY }); }} className="rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-medium text-sm px-3.5 py-1.5 active:scale-95 transition duration-100">{t("admin.addMember")}</button>}
           </div>
 
           {made && (
             <div className="mb-4 rounded-lg bg-green-500/10 border border-green-500/40 p-3 text-sm">
-              <p className="text-green-300 font-medium mb-1">{made.title || t("admin.created")}</p>
-              <p className="text-neutral-300">{t("admin.emailLabel")} <b className="font-medium">{made.email}</b><br />{t("admin.tempPasswordLabel")} <b className="font-mono">{made.password}</b></p>
-              <p className="text-xs text-neutral-400 mt-1">{t("admin.mustChange")}</p>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <input value={waNum} onChange={(e) => setWaNum(e.target.value)} inputMode="tel" placeholder={t("admin.waPlaceholder")} className={field + " flex-1 min-w-[12rem]"} />
-                <button onClick={() => sendWhatsApp(made)} className="rounded-lg bg-green-600 hover:bg-green-500 text-white font-medium text-sm px-3.5 py-2 active:scale-95 transition duration-100">{t("admin.waSend")}</button>
-              </div>
-              <p className="text-xs text-neutral-500 mt-1">{t("admin.waHint")}</p>
-              <button onClick={() => navigator.clipboard?.writeText(welcome(made))} className="mt-2 text-amber-400 hover:underline">{t("admin.copyMessage")}</button>
+              <p className={`font-medium mb-1 ${made.error ? "text-amber-300" : "text-green-300"}`}>
+                {made.error ? t("msg.failed", { msg: made.error }) : t(made.channel === "email" ? "msg.sent" : "msg.waReady")}
+              </p>
+              <p className="text-neutral-300">{made.email}</p>
+              {made.text && (
+                <div className="mt-3 space-y-2">
+                  <input value={waNum} onChange={(e) => setWaNum(e.target.value)} inputMode="tel" placeholder={t("admin.waPlaceholder")} className={field + " w-full"} />
+                  <a href={waUrl(made.text)} target="_blank" rel="noopener noreferrer" className="inline-block rounded-lg bg-green-600 hover:bg-green-500 text-white font-medium px-3.5 py-2">{t("admin.waSend")}</a>
+                  <p className="text-xs text-neutral-500">{t("admin.waHint")}</p>
+                </div>
+              )}
               <button onClick={() => setMade(null)} className="mt-2 ml-4 text-neutral-400 hover:text-white">{t("common.close")}</button>
             </div>
           )}
@@ -280,13 +272,16 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
                 <input placeholder={t("admin.last")} value={form.last} onChange={setF("last")} className={field} />
               </div>
               <input required type="email" placeholder={t("admin.email")} value={form.email} onChange={setF("email")} className={field} />
-              <div className="flex gap-2">
-                <input required minLength={8} placeholder={t("admin.tempPasswordField")} value={form.password} onChange={setF("password")} className={field + " flex-1 min-w-0"} />
-                <button type="button" onClick={genPassword} className="rounded-lg bg-neutral-700 hover:bg-neutral-600 text-sm px-3">{t("admin.generate")}</button>
-              </div>
               <select value={form.role} onChange={setF("role")} className={select + " w-full"}>
                 {ROLE_IDS.map((r) => <option key={r} value={r}>{roleLabel(t, r)} : {roleDesc(t, r)}</option>)}
               </select>
+              <fieldset className="flex flex-wrap items-center gap-4 text-sm">
+                <legend className="text-neutral-400 mb-1">{t("msg.channel")}</legend>
+                {[["email", t("wel.email")], ["whatsapp", "WhatsApp"]].map(([v, l]) => (
+                  <label key={v} className="flex items-center gap-2"><input type="radio" name="channel" required value={v} checked={form.channel === v} onChange={setF("channel")} />{l}</label>
+                ))}
+              </fieldset>
+              {form.channel === "whatsapp" && <input value={waNum} onChange={(e) => setWaNum(e.target.value)} inputMode="tel" placeholder={t("admin.waPlaceholder")} className={field + " w-full"} />}
               <div className="flex gap-2 pt-1">
                 <button disabled={creating} className="flex-1 rounded-lg bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-black font-medium text-sm py-2">{creating ? t("admin.creating") : t("admin.create")}</button>
                 <button type="button" onClick={() => setForm(null)} className="rounded-lg bg-neutral-700 hover:bg-neutral-600 text-sm px-4">{t("common.cancel")}</button>
@@ -306,9 +301,11 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
                     <select value={edit.role} onChange={setE("role")} className={select + " w-full"}>
                       {ROLE_IDS.map((r) => <option key={r} value={r}>{roleLabel(t, r)} : {roleDesc(t, r)}</option>)}
                     </select>
-                    <div className="flex gap-2">
-                      <input minLength={8} placeholder={t("admin.newPasswordField")} value={edit.password} onChange={setE("password")} className={field + " flex-1 min-w-0"} />
-                      <button type="button" onClick={genEditPassword} className="rounded-lg bg-neutral-700 hover:bg-neutral-600 text-sm px-3">{t("admin.generate")}</button>
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className="text-neutral-400">{t("msg.resend")}</span>
+                      {[["email", t("wel.email")], ["whatsapp", "WhatsApp"]].map(([v, l]) => (
+                        <button key={v} type="button" disabled={saving} onClick={() => resend(v)} className="rounded-lg bg-neutral-700 hover:bg-neutral-600 px-3 py-1.5">{l}</button>
+                      ))}
                     </div>
                     <div className="flex gap-2 pt-1">
                       <button disabled={saving} className="flex-1 rounded-lg bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-black font-medium text-sm py-2">{saving ? t("common.saving") : t("common.save")}</button>
