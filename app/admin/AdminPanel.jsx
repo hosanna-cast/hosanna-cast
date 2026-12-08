@@ -281,7 +281,6 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
                   <label key={v} className="flex items-center gap-2"><input type="radio" name="channel" required value={v} checked={form.channel === v} onChange={setF("channel")} />{l}</label>
                 ))}
               </fieldset>
-              {form.channel === "whatsapp" && <input value={waNum} onChange={(e) => setWaNum(e.target.value)} inputMode="tel" placeholder={t("admin.waPlaceholder")} className={field + " w-full"} />}
               <div className="flex gap-2 pt-1">
                 <button disabled={creating} className="flex-1 rounded-lg bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-black font-medium text-sm py-2">{creating ? t("admin.creating") : t("admin.create")}</button>
                 <button type="button" onClick={() => setForm(null)} className="rounded-lg bg-neutral-700 hover:bg-neutral-600 text-sm px-4">{t("common.cancel")}</button>
