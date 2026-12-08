@@ -185,7 +185,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
     return out;
   };
   const startEdit = (u) => { setMsg(null); setMade(null); setEditId(u.user_id); setEdit({ first: u.first_name || "", last: u.last_name || "", email: u.email || "", role: u.role }); };
-  const [viewId, setViewId] = useState(null);         // 👁️ fiche ouverte
+  const [viewId, setViewId] = useState(null);         // 🔍 fiche ouverte
   const [resetId, setResetId] = useState(null);       // 🔑 choix e-mail / WhatsApp
   const fullName = (u) => [u.first_name, u.last_name].filter(Boolean).join(" ") || "—";
   const sendReset = async (u, channel) => {
@@ -336,7 +336,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
                   <td className="px-3 py-2 text-neutral-400 break-all">{u.email}</td>
                   <td className="px-3 py-2"><span className="whitespace-nowrap rounded-full bg-neutral-700 px-2.5 py-0.5 text-xs text-amber-300">{ROLE_IDS.includes(u.role) ? roleLabel(t, u.role) : u.role}</span></td>
                   <td className="px-3 py-2 whitespace-nowrap">
-                      <button type="button" onClick={() => { setResetId(null); setViewId(viewId === u.user_id ? null : u.user_id); }} title={t("admin.view")} aria-label={t("admin.view")} className="rounded-md px-2 py-1 text-base hover:bg-neutral-700 disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition">👁️</button>
+                      <button type="button" onClick={() => { setResetId(null); setViewId(viewId === u.user_id ? null : u.user_id); }} title={t("admin.view")} aria-label={t("admin.view")} className="rounded-md px-2 py-1 text-base hover:bg-neutral-700 disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition">🔍</button>
                       <button type="button" onClick={() => { setViewId(null); setResetId(null); startEdit(u); }} title={t("common.edit")} aria-label={t("common.edit")} className="rounded-md px-2 py-1 text-base hover:bg-neutral-700 disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition">✏️</button>
                       <button type="button" onClick={() => { setViewId(null); setResetId(resetId === u.user_id ? null : u.user_id); }} disabled={u.is_me} title={t("admin.reset")} aria-label={t("admin.reset")} className="rounded-md px-2 py-1 text-base hover:bg-neutral-700 disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition">🔑</button>
                       <button type="button" onClick={() => remove(u)} disabled={u.is_me} title={t("common.delete")} aria-label={t("common.delete")} className="rounded-md px-2 py-1 text-base hover:bg-neutral-700 disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition">🗑️</button>
