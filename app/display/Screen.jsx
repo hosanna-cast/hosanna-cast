@@ -35,7 +35,7 @@ export default function Screen({
   const themedBand = layout === "band" && !blank && !!v && !v.kind && !!v.ref;   // bandeau « Scène » (versets bibliques)
   // « Fond » (wall) : UNIQUEMENT le fond d'écran (image / couleur) en plein écran. Ni panneau du thème, ni logo, ni verset.
   // Si aucun fond d'écran n'est appliqué, on montre le simple dégradé du thème (sans panneau ni logo), jamais un écran noir.
-  const idleTheme = !transparent && !blank && !wall && !v && !bg;  // rien à projeter et pas d'image : le thème seul, jamais un écran noir
+  // Rien à projeter (démarrage, « Effacer ») : on montre le FOND D'ÉCRAN seul (image / couleur, sinon le dégradé du thème), jamais le modèle du verset.
   const plainBg = bg || { type: "theme", value: themeId };        // fond des chants, notes, bandeau… : l'image si elle existe, sinon le thème
 
   // ajuste la taille du texte pour qu'il tienne toujours à l'écran
@@ -70,7 +70,7 @@ export default function Screen({
   const logoLeft = B.logoSide === "left";
   const logoShownByLayout = band ? bandLogo : (fullLogo && v && v.kind !== "media");
   // logo « fond d'écran » : il disparaît avec le fond
-  const bgLogo = logo && !blank && !wall && !!v && !logoShownByLayout && !themed && !idleTheme && !(v && v.kind === "media");
+  const bgLogo = logo && !blank && !wall && !!v && !logoShownByLayout && !themed && !(v && v.kind === "media");
   const vAlign = { top: "items-start", center: "items-center", bottom: "items-end" }[F.valign];
   const fadeOn = cfg.fade > 0 && !preview;
   const fadeKey = `${v?.ref}|${v?.page?.i}|${v?.text}|${v?.url}|${layout}|${blank}`;
@@ -174,8 +174,6 @@ export default function Screen({
             <div className="text-center text-[2.2cqh] pt-[1.5cqh]">{v.ref}</div>
           </div>
         )}
-
-        {idleTheme && <VerseBackdrop theme={themeId} />}
 
         {themed && (
           <>

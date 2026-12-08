@@ -6,6 +6,8 @@ import { saveChurchSettings } from "@/lib/churchSettings";
 import LangSwitch from "../LangSwitch";
 
 const input = "w-full rounded-lg bg-neutral-800 border border-neutral-700 px-3 py-2 outline-none focus:border-amber-400";
+const RESET_KEY = "hc.resetSent";
+const RESET_DELAY = 60 * 60 * 1000;                    // 1 heure
 const EMPTY = { church: "", city: "", country: "", first: "", last: "", email: "", password: "", confirm: "" };
 
 export default function Login() {
@@ -16,8 +18,11 @@ export default function Login() {
   const [msg, setMsg] = useState(null);
   const [info, setInfo] = useState(null);             // message de réussite (lien envoyé)
   const [busy, setBusy] = useState(false);
-  const [wait, setWait] = useState(0);                // délai avant de pouvoir redemander un lien
-  useEffect(() => { if (wait <= 0) return; const id = setTimeout(() => setWait((w) => w - 1), 1000); return () => clearTimeout(id); }, [wait]);
+  // un seul lien par heure et par email (mémorisé dans ce navigateur : un rafraîchissement ne le remet pas à zéro)
+  const [sent, setSent] = useState(null);             // { e: email, t: fin du délai (ms) }
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { try { const s = JSON.parse(localStorage.getItem(RESET_KEY) || "null"); if (s && s.t > Date.now()) setSent(s); } catch {} }, []);
+  useEffect(() => { if (!sent) return; const id = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(id); }, [sent]);
   useEffect(() => {                                   // lien de réinitialisation expiré / déjà utilisé : l'API de rappel nous renvoie ici
     if (new URLSearchParams(location.search).get("link") === "invalid") setMsg(t("login.linkInvalid"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -25,6 +30,11 @@ export default function Login() {
   const set = (k) => (e) => setF((cur) => ({ ...cur, [k]: e.target.value }));
   const up = mode === "up";
   const forgot = mode === "forgot";
+  const mail = f.email.trim().toLowerCase();
+  const left = sent && sent.e === mail ? sent.t - now : 0;     // temps restant avant de pouvoir redemander (ms)
+  const blocked = forgot && left > 0;
+  const minutes = Math.max(1, Math.ceil(left / 60000));
+  const waitText = minutes >= 60 ? "1 h" : minutes + " min";
 
   const submit = async (e) => {
     e.preventDefault();
@@ -32,14 +42,16 @@ export default function Login() {
     setInfo(null);
 
     if (forgot) {                                     // mot de passe oublié : Supabase envoie un lien par email
-      if (wait > 0) return;
+      if (blocked) return;
       setBusy(true);
       const { error } = await createClient().auth.resetPasswordForEmail(f.email.trim(), { redirectTo: `${location.origin}/auth/callback?next=/reset-password` });
       setBusy(false);
       if (error && error.status === 429) return setMsg(t("login.resetWait"));
       if (error && error.status >= 500) return setMsg(t("login.resetFail"));    // l'email n'a pas pu partir (SMTP) : on ne fait pas croire que c'est envoyé
       setInfo(t("login.resetSent"));                  // même réponse que l'email existe ou non (on ne révèle pas qui a un compte)
-      setWait(60);
+      const s = { e: mail, t: Date.now() + RESET_DELAY };
+      setSent(s); setNow(Date.now());
+      try { localStorage.setItem(RESET_KEY, JSON.stringify(s)); } catch {}
       return;
     }
 
@@ -105,17 +117,19 @@ export default function Login() {
         {mode === "in" && <button type="button" onClick={() => { setMode("forgot"); setMsg(null); setInfo(null); }} className="block text-sm text-neutral-400 hover:text-amber-300">{t("login.forgot")}</button>}
         {msg && <p className="text-sm text-amber-300">{msg}</p>}
         {info && <p className="text-sm text-green-400">{info}</p>}
-        <button disabled={busy || (forgot && wait > 0)} className="w-full rounded-lg bg-amber-400 text-black font-medium py-2 hover:bg-amber-300 disabled:opacity-50 transition duration-100 active:scale-95">
+        <button disabled={busy || blocked} className="w-full rounded-lg bg-amber-400 text-black font-medium py-2 hover:bg-amber-300 disabled:opacity-50 transition duration-100 active:scale-95">
           {busy ? (
             <span className="inline-flex items-center justify-center gap-2">
               <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" opacity="0.25" /><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>
               {forgot ? t("login.sending") : up ? t("login.busyUp") : t("login.busyIn")}
             </span>
-          ) : forgot ? (wait > 0 ? t("login.resend", { s: wait }) : t("login.sendLink")) : up ? t("login.submitUp") : t("login.submitIn")}
+          ) : forgot ? (blocked ? t("login.linkSent") : t("login.sendLink")) : up ? t("login.submitUp") : t("login.submitIn")}
         </button>
-        <button type="button" onClick={() => { setMode(forgot || up ? "in" : "up"); setMsg(null); setInfo(null); }} className="w-full text-sm text-neutral-400 hover:text-white">
+        {blocked && <p className="text-xs text-neutral-400">{t("login.resendIn", { d: waitText })}</p>}
+        {blocked && <button type="button" onClick={() => { setMode("in"); setMsg(null); setInfo(null); }} className="w-full rounded-lg border border-amber-400/60 text-amber-300 py-2 hover:bg-amber-400/10 transition duration-100 active:scale-95">{t("login.setNew")}</button>}
+        {!blocked && <button type="button" onClick={() => { setMode(forgot || up ? "in" : "up"); setMsg(null); setInfo(null); }} className="w-full text-sm text-neutral-400 hover:text-white">
           {forgot ? t("login.backToLogin") : up ? t("login.haveAccount") : t("login.noAccount")}
-        </button>
+        </button>}
       </form>
     </main>
   );

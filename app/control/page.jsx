@@ -144,6 +144,52 @@ export default function Control() {
   const searchRef = useRef(null);
   const prevLoaded = useRef(null);
 
+  // MÉMOIRE DE LA CONSOLE : un rafraîchissement (F5) ramène exactement là où on était (onglet, version, chapitre, comparaison,
+  // recherche, chant / note ouverts, et ce qui est à l'écran). Gardée dans l'onglet (sessionStorage) : elle s'efface à la fermeture.
+  // Si une autre console est connectée, c'est son état qui prime (voir « sync? » plus bas).
+  const memKey = `hc.console.${church.id || church.token}`;
+  const [ready, setReady] = useState(false);
+  const keepVersion = useRef(false);
+  useEffect(() => {
+    try {
+      const m = JSON.parse(sessionStorage.getItem(memKey) || "null");
+      if (m && typeof m === "object") {
+        if (m.tab && allTabs.includes(m.tab)) setTab(m.tab);
+        if (m.version) { keepVersion.current = true; setVersion(m.version); }
+        if (m.compare && m.version2) { setVersion2(m.version2); setCompare(true); }
+        if (m.view) setView(m.view);
+        if (m.nav) setNav(m.nav);
+        if (m.cite) setCite(m.cite);
+        if (m.q) setQ(m.q);
+        if (m.chantId) setChantId(m.chantId);
+        if (m.plId) setPlId(m.plId);
+        if (m.noteId) setNoteId(m.noteId);
+        if (m.planActive) setPlanActive(m.planActive);
+        if (Array.isArray(m.history)) setHistory(m.history);
+        if (m.shown) {
+          setShown(m.shown); setLive(m.live || null); setLivePage(m.livePage || 0); setSlideLive(m.slideLive || null);
+          if (m.liveKind) setLiveKind(m.liveKind);
+          setLiveBoth(!!m.liveBoth);
+        }
+        if (m.blank) setBlank(true);
+        if (m.wall) setWall(true);
+      }
+    } catch {}
+    setReady(true);                                   // l'enregistrement ne démarre qu'après la restauration (sinon il l'écraserait)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    const keep = shown && shown.kind !== "media" && shown.kind !== "other" ? shown : null;   // vidéos / photos : leur lien ne survit pas au rafraîchissement
+    try {
+      sessionStorage.setItem(memKey, JSON.stringify({
+        tab, version, compare, version2, view, nav, cite, q, chantId, plId, noteId, planActive, history,
+        shown: keep, live: keep ? live : null, livePage, slideLive: keep ? slideLive : null, liveKind, liveBoth, blank, wall,
+      }));
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, tab, version, compare, version2, view, nav, cite, q, chantId, plId, noteId, planActive, history, shown, live, livePage, slideLive, liveKind, liveBoth, blank, wall]);
+
   // autofocus seulement sur ordinateur : sur téléphone, le clavier cacherait l'écran
   useEffect(() => {
     if (window.matchMedia("(min-width: 1024px)").matches) searchRef.current?.focus();
@@ -297,7 +343,7 @@ export default function Control() {
     if (error) return alert(tr("pg.rotateFail", { msg: error.message }));
     location.reload();
   };
-  const logout = async () => { await createClient().auth.signOut(); location.href = "/login"; };
+  const logout = async () => { try { sessionStorage.removeItem(memKey); } catch {} await createClient().auth.signOut(); location.href = "/login"; };
 
   // /control?tab=notes, chants ou annonces (liens de la page d'accueil)
   useEffect(() => {
@@ -318,7 +364,7 @@ export default function Control() {
       // langue de l'interface = langue de la première version proposée (tant que la personne n'a rien choisi)
       const langOf = (v) => v.lang || (v.id === "kjv" ? "en" : "fr");
       const pref = locale === "fr" ? null : list.find((v) => langOf(v) === locale);
-      setVersion((cur) => (cur === "lsg" && pref ? pref.id : list.some((v) => v.id === cur) ? cur : (pref || list[0]).id));
+      setVersion((cur) => (cur === "lsg" && pref && !keepVersion.current ? pref.id : list.some((v) => v.id === cur) ? cur : (pref || list[0]).id));
     });
   }, []);
 
