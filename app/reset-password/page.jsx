@@ -29,6 +29,7 @@ export default function ResetPassword() {
   const submit = async (e) => {
     e.preventDefault();
     setMsg(null);
+    if (pw.length < 8) return setMsg(t("api.passwordShort"));
     if (pw !== confirm) return setMsg(t("pwd.mismatch"));
     setBusy(true);
     try {
@@ -62,7 +63,7 @@ export default function ResetPassword() {
         <button type="button" onClick={() => setShow((x) => !x)} className="text-sm text-neutral-200 hover:text-white">{show ? t("rst.hide") : t("rst.show")}</button>
         {confirm && pw === confirm && pw.length >= 8 && <p className="text-sm text-green-400">{t("rst.match")}</p>}
         {msg && <p className="text-sm text-amber-300">{msg}</p>}
-        <button disabled={busy || !ready} className="w-full rounded-lg bg-amber-400 text-black font-medium py-2 hover:bg-amber-300 disabled:opacity-50 transition duration-100 active:scale-95">
+        <button disabled={busy || !ready || pw.length < 8 || pw !== confirm} className="w-full rounded-lg bg-amber-400 text-black font-medium py-2 hover:bg-amber-300 disabled:opacity-50 transition duration-100 active:scale-95">
           {busy ? t("common.saving") : t("rst.submit")}
         </button>
         <p className="text-xs text-neutral-300">{t("rst.hint")}</p>

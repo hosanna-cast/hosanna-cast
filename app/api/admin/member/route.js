@@ -72,7 +72,7 @@ export async function POST(req) {
   const t = await getT();
   const g = await guard(b.userId, t);
   if (g.err) return g.err;
-  const { m, admin, targetRole } = g;
+  const { user, m, admin, targetRole } = g;
   if (!["email", "whatsapp"].includes(b.channel)) return fail(t("msg.channelRequired"));
   const [{ data: u }, { data: p }, { data: ch }] = await Promise.all([
     admin.auth.admin.getUserById(b.userId),
@@ -80,6 +80,8 @@ export async function POST(req) {
     admin.from("churches").select("name").eq("id", m.church_id).maybeSingle(),
   ]);
   if (!u?.user) return fail(t("api.accountNotFound"), 404);
+  // tant qu'aucun mot de passe n'est choisi, la console reste fermée
+  if (b.userId !== user.id) await admin.auth.admin.updateUserById(b.userId, { app_metadata: { ...(u.user.app_metadata || {}), must_change_password: true } });
   const sent = await deliver(admin, req, { channel: b.channel, locale: b.locale, role: targetRole, email: u.user.email,
     name: [p?.first_name, p?.last_name].filter(Boolean).join(" "), church: ch?.name || "" });
   return NextResponse.json({ ok: true, sent });

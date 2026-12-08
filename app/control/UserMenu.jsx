@@ -89,9 +89,6 @@ export default function UserMenu({ church, copied, onCopy, copiedObs, onCopyObs,
                 <span>{t("menu.speaker")}<span className="block text-xs text-neutral-400">{t("menu.speakerDesc")}</span></span>
               </a>
             )}
-            <button role="menuitem" onClick={() => { setOpen(false); window.dispatchEvent(new Event("hc:welcome")); }} className="w-full rounded-lg px-3 py-2 text-left text-sm text-neutral-300 hover:bg-neutral-700">
-              {t("wel.replay")}
-            </button>
             <a role="menuitem" href="/change-password" className="w-full flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-neutral-300 hover:bg-neutral-700">
               <Icon d={I.key} className="h-[18px] w-[18px] text-neutral-400" />
               {t("menu.changePassword")}

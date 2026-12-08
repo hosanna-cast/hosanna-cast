@@ -23,7 +23,6 @@ import { openScreen } from "@/lib/screen";
 import { createClient } from "@/lib/supabase/client";
 import { uuid } from "@/lib/uuid";
 import { tabsFor } from "@/lib/roles";
-import Welcome from "./Welcome";
 import { RichText, toggleRange, setColorRange } from "@/lib/bold";
 import { USFM } from "@/lib/usfmBooks";
 import { buildSnapshot } from "@/lib/screenProtocol";
@@ -903,7 +902,6 @@ export default function Control() {
 
   return (
     <main className={`min-h-screen bg-neutral-900 text-white p-3 sm:p-6 2xl:px-10 ${typing ? "pb-[55vh] lg:pb-6" : ""}`}>
-      <Welcome church={church} />
       {/* barre du haut */}
       <header className="mb-5 sm:mb-8 space-y-3">
         <a href="/" title={tr("common.home")} className="inline-flex items-center gap-2.5 transition duration-100 active:scale-95">

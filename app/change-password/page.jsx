@@ -25,6 +25,7 @@ export default function ChangePassword() {
   const submit = async (e) => {
     e.preventDefault();
     setMsg(null);
+    if (pw.length < 8) return setMsg(t("api.passwordShort"));
     if (pw !== confirm) return setMsg(t("pwd.mismatch"));
     setBusy(true);
     try {
@@ -56,7 +57,7 @@ export default function ChangePassword() {
         <input type="password" required minLength={8} autoFocus placeholder={t("pwd.new")} value={pw} onChange={(e) => setPw(e.target.value)} className={input} />
         <input type="password" required minLength={8} placeholder={t("pwd.confirm")} value={confirm} onChange={(e) => setConfirm(e.target.value)} className={input} />
         {msg && <p className="text-sm text-amber-300">{msg}</p>}
-        <button disabled={busy} className="w-full rounded-lg bg-amber-400 text-black font-medium py-2 hover:bg-amber-300 disabled:opacity-50 transition duration-100 active:scale-95">
+        <button disabled={busy || pw.length < 8 || pw !== confirm} className="w-full rounded-lg bg-amber-400 text-black font-medium py-2 hover:bg-amber-300 disabled:opacity-50 transition duration-100 active:scale-95">
           {busy ? t("common.saving") : t("common.save")}
         </button>
         {forced
