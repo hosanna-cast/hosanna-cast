@@ -126,10 +126,9 @@ export default function Login() {
           ) : forgot ? (blocked ? t("login.linkSent") : t("login.sendLink")) : up ? t("login.submitUp") : t("login.submitIn")}
         </button>
         {blocked && <p className="text-xs text-neutral-400">{t("login.resendIn", { d: waitText })}</p>}
-        {blocked && <button type="button" onClick={() => { setMode("in"); setMsg(null); setInfo(null); }} className="w-full rounded-lg border border-amber-400/60 text-amber-300 py-2 hover:bg-amber-400/10 transition duration-100 active:scale-95">{t("login.setNew")}</button>}
-        {!blocked && <button type="button" onClick={() => { setMode(forgot || up ? "in" : "up"); setMsg(null); setInfo(null); }} className="w-full text-sm text-neutral-400 hover:text-white">
+        <button type="button" onClick={() => { setMode(forgot || up ? "in" : "up"); setMsg(null); setInfo(null); }} className="w-full text-sm text-neutral-400 hover:text-white">
           {forgot ? t("login.backToLogin") : up ? t("login.haveAccount") : t("login.noAccount")}
-        </button>}
+        </button>
       </form>
     </main>
   );
