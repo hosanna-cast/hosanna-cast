@@ -16,7 +16,7 @@ export default function Login() {
   const [mode, setMode] = useState("in");          // "in" | "up" | "forgot"
   const [f, setF] = useState(EMPTY);
   const [msg, setMsg] = useState(null);
-  const [info, setInfo] = useState(null);             // message de réussite (lien envoyé)
+  const [sentTo, setSentTo] = useState(null);         // email auquel le lien vient d'être envoyé : affiche l'écran « lien envoyé » (jamais à l'ouverture)
   const [busy, setBusy] = useState(false);
   // un seul lien par heure et par email (mémorisé dans ce navigateur : un rafraîchissement ne le remet pas à zéro)
   const [sent, setSent] = useState(null);             // { e: email, t: fin du délai (ms) }
@@ -32,28 +32,30 @@ export default function Login() {
   const forgot = mode === "forgot";
   const mail = f.email.trim().toLowerCase();
   const left = sent && sent.e === mail ? sent.t - now : 0;     // temps restant avant de pouvoir redemander (ms)
-  const blocked = forgot && left > 0;
   const minutes = Math.max(1, Math.ceil(left / 60000));
   const waitText = minutes >= 60 ? "1 h" : minutes + " min";
+
+  // mot de passe oublié : Supabase envoie un lien par email. Appelé seulement par un clic (« Envoyer le lien » / « Renvoyer le lien »).
+  const sendLink = async () => {
+    setMsg(null);
+    const to = f.email.trim();
+    if (!to) return;
+    if (left > 0) { setSentTo(to); return; }          // un lien est déjà parti il y a moins d'1 heure : on ne le renvoie pas
+    setBusy(true);
+    const { error } = await createClient().auth.resetPasswordForEmail(to, { redirectTo: `${location.origin}/auth/callback?next=/reset-password` });
+    setBusy(false);
+    if (error && error.status === 429) return setMsg(t("login.resetWait"));
+    if (error && error.status >= 500) return setMsg(t("login.resetFail"));    // l'email n'a pas pu partir (SMTP) : on ne fait pas croire que c'est envoyé
+    const s = { e: mail, t: Date.now() + RESET_DELAY };
+    setSent(s); setNow(Date.now());
+    try { localStorage.setItem(RESET_KEY, JSON.stringify(s)); } catch {}
+    setSentTo(to);                                    // même écran que l'email existe ou non (on ne révèle pas qui a un compte)
+  };
 
   const submit = async (e) => {
     e.preventDefault();
     setMsg(null);
-    setInfo(null);
-
-    if (forgot) {                                     // mot de passe oublié : Supabase envoie un lien par email
-      if (blocked) return;
-      setBusy(true);
-      const { error } = await createClient().auth.resetPasswordForEmail(f.email.trim(), { redirectTo: `${location.origin}/auth/callback?next=/reset-password` });
-      setBusy(false);
-      if (error && error.status === 429) return setMsg(t("login.resetWait"));
-      if (error && error.status >= 500) return setMsg(t("login.resetFail"));    // l'email n'a pas pu partir (SMTP) : on ne fait pas croire que c'est envoyé
-      setInfo(t("login.resetSent"));                  // même réponse que l'email existe ou non (on ne révèle pas qui a un compte)
-      const s = { e: mail, t: Date.now() + RESET_DELAY };
-      setSent(s); setNow(Date.now());
-      try { localStorage.setItem(RESET_KEY, JSON.stringify(s)); } catch {}
-      return;
-    }
+    if (forgot) { await sendLink(); return; }
 
     if (up && f.password !== f.confirm) return setMsg(t("login.mismatch"));
     setBusy(true);
@@ -98,6 +100,21 @@ export default function Login() {
         <span className="text-3xl font-semibold">Hosanna <span className="text-amber-400">Cast</span></span>
       </a>
       <form onSubmit={submit} className="w-full max-w-sm space-y-3">
+        {forgot && sentTo ? (
+          <>
+            <p className="text-lg font-medium">{t("login.sentTo", { email: sentTo })}</p>
+            <p className="text-sm text-neutral-400">{t("login.sentIfExists")}</p>
+            {msg && <p className="text-sm text-amber-300">{msg}</p>}
+            <button type="button" onClick={sendLink} disabled={busy || left > 0} className="w-full rounded-lg bg-amber-400 text-black font-medium py-2 hover:bg-amber-300 disabled:opacity-50 transition duration-100 active:scale-95">
+              {busy ? t("login.sending") : t("login.resendLink")}
+            </button>
+            {left > 0 && <p className="text-xs text-neutral-400">{t("login.resendIn", { d: waitText })}</p>}
+            <button type="button" onClick={() => { setSentTo(null); setF((c) => ({ ...c, email: "" })); setMsg(null); }} className="w-full rounded-lg border border-neutral-600 py-2 text-neutral-300 hover:bg-neutral-800 transition duration-100 active:scale-95">
+              {t("login.otherEmail")}
+            </button>
+          </>
+        ) : (
+          <>
         <h1 className="text-lg font-medium">{forgot ? t("login.forgotTitle") : up ? t("login.signUpTitle") : t("login.signIn")}</h1>
         {forgot && <p className="text-sm text-neutral-400">{t("login.forgotDesc")}</p>}
         {up && (
@@ -114,21 +131,21 @@ export default function Login() {
         <input type="email" required autoComplete="email" placeholder={up ? t("login.emailReq") : t("login.email")} value={f.email} onChange={set("email")} className={input} />
         {!forgot && <input type="password" required minLength={8} maxLength={72} autoComplete={up ? "new-password" : "current-password"} placeholder={up ? t("login.passwordReq") : t("login.password")} value={f.password} onChange={set("password")} className={input} />}
         {up && <input type="password" required minLength={8} maxLength={72} autoComplete="new-password" placeholder={t("login.confirm")} value={f.confirm} onChange={set("confirm")} className={input} />}
-        {mode === "in" && <button type="button" onClick={() => { setMode("forgot"); setMsg(null); setInfo(null); }} className="block text-sm text-neutral-400 hover:text-amber-300">{t("login.forgot")}</button>}
+        {mode === "in" && <button type="button" onClick={() => { setMode("forgot"); setMsg(null); setSentTo(null); }} className="block text-sm text-neutral-400 hover:text-amber-300">{t("login.forgot")}</button>}
         {msg && <p className="text-sm text-amber-300">{msg}</p>}
-        {info && <p className="text-sm text-green-400">{info}</p>}
-        <button disabled={busy || blocked} className="w-full rounded-lg bg-amber-400 text-black font-medium py-2 hover:bg-amber-300 disabled:opacity-50 transition duration-100 active:scale-95">
+        <button disabled={busy} className="w-full rounded-lg bg-amber-400 text-black font-medium py-2 hover:bg-amber-300 disabled:opacity-50 transition duration-100 active:scale-95">
           {busy ? (
             <span className="inline-flex items-center justify-center gap-2">
               <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" opacity="0.25" /><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>
               {forgot ? t("login.sending") : up ? t("login.busyUp") : t("login.busyIn")}
             </span>
-          ) : forgot ? (blocked ? t("login.linkSent") : t("login.sendLink")) : up ? t("login.submitUp") : t("login.submitIn")}
+          ) : forgot ? t("login.sendLink") : up ? t("login.submitUp") : t("login.submitIn")}
         </button>
-        {blocked && <p className="text-xs text-neutral-400">{t("login.resendIn", { d: waitText })}</p>}
-        <button type="button" onClick={() => { setMode(forgot || up ? "in" : "up"); setMsg(null); setInfo(null); }} className="w-full text-sm text-neutral-400 hover:text-white">
+        <button type="button" onClick={() => { setMode(forgot || up ? "in" : "up"); setMsg(null); setSentTo(null); }} className={forgot ? "w-full rounded-lg border border-neutral-600 py-2 text-neutral-300 hover:bg-neutral-800 transition duration-100 active:scale-95" : "w-full text-sm text-neutral-400 hover:text-white"}>
           {forgot ? t("login.backToLogin") : up ? t("login.haveAccount") : t("login.noAccount")}
         </button>
+          </>
+        )}
       </form>
     </main>
   );
