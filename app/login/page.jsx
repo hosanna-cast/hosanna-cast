@@ -5,9 +5,10 @@ import { useT, useLocale, applyLocaleAfterLogin } from "@/lib/i18n/client";
 import { saveChurchSettings } from "@/lib/churchSettings";
 import LangSwitch from "../LangSwitch";
 
-const input = "w-full rounded-lg bg-neutral-800 border border-neutral-700 px-3 py-2 outline-none focus:border-amber-400";
+const input = "w-full rounded-lg bg-neutral-800 border border-neutral-600 px-3 py-2 outline-none placeholder:text-neutral-400 focus:border-amber-400";
 const RESET_KEY = "hc.resetSent";
-const RESET_DELAY = 60 * 60 * 1000;                    // 1 heure
+const MAX_SENDS = 3;                                   // 3 liens possibles…
+const LOCK = 15 * 60 * 1000;                           // …puis 15 minutes d'attente (le lien lui-même reste valable 1 heure)
 const EMPTY = { church: "", city: "", country: "", first: "", last: "", email: "", password: "", confirm: "" };
 
 export default function Login() {
@@ -18,10 +19,10 @@ export default function Login() {
   const [msg, setMsg] = useState(null);
   const [sentTo, setSentTo] = useState(null);         // email auquel le lien vient d'être envoyé : affiche l'écran « lien envoyé » (jamais à l'ouverture)
   const [busy, setBusy] = useState(false);
-  // un seul lien par heure et par email (mémorisé dans ce navigateur : un rafraîchissement ne le remet pas à zéro)
-  const [sent, setSent] = useState(null);             // { e: email, t: fin du délai (ms) }
+  // 3 liens maximum, puis 15 minutes d'attente (mémorisé dans ce navigateur : un rafraîchissement ne remet rien à zéro)
+  const [sent, setSent] = useState(null);             // { e: email, n: nombre d'envois, l: heure du dernier envoi (ms) }
   const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { try { const s = JSON.parse(localStorage.getItem(RESET_KEY) || "null"); if (s && s.t > Date.now()) setSent(s); } catch {} }, []);
+  useEffect(() => { try { const s = JSON.parse(localStorage.getItem(RESET_KEY) || "null"); if (s && s.l && Date.now() - s.l < LOCK) setSent(s); } catch {} }, []);
   useEffect(() => { if (!sent) return; const id = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(id); }, [sent]);
   useEffect(() => {                                   // lien de réinitialisation expiré / déjà utilisé : l'API de rappel nous renvoie ici
     if (new URLSearchParams(location.search).get("link") === "invalid") setMsg(t("login.linkInvalid"));
@@ -31,22 +32,26 @@ export default function Login() {
   const up = mode === "up";
   const forgot = mode === "forgot";
   const mail = f.email.trim().toLowerCase();
-  const left = sent && sent.e === mail ? sent.t - now : 0;     // temps restant avant de pouvoir redemander (ms)
+  const st = sent && sent.e === mail && now - sent.l < LOCK ? sent : null;   // envois récents pour cet email (sinon on repart de zéro)
+  const locked = !!st && st.n >= MAX_SENDS;                    // les 3 liens sont partis : on attend
+  const left = locked ? st.l + LOCK - now : 0;                 // temps restant (ms)
   const minutes = Math.max(1, Math.ceil(left / 60000));
-  const waitText = minutes >= 60 ? "1 h" : minutes + " min";
+  const waitText = minutes + " min";
 
   // mot de passe oublié : Supabase envoie un lien par email. Appelé seulement par un clic (« Envoyer le lien » / « Renvoyer le lien »).
   const sendLink = async () => {
     setMsg(null);
     const to = f.email.trim();
     if (!to) return;
-    if (left > 0) { setSentTo(to); return; }          // un lien est déjà parti il y a moins d'1 heure : on ne le renvoie pas
+    const t0 = Date.now();
+    const cur = sent && sent.e === mail && t0 - sent.l < LOCK ? sent.n : 0;
+    if (cur >= MAX_SENDS) { setSentTo(to); return; }  // 3 liens déjà envoyés : on attend 15 minutes
     setBusy(true);
     const { error } = await createClient().auth.resetPasswordForEmail(to, { redirectTo: `${location.origin}/auth/callback?next=/reset-password` });
     setBusy(false);
     if (error && error.status === 429) return setMsg(t("login.resetWait"));
     if (error && error.status >= 500) return setMsg(t("login.resetFail"));    // l'email n'a pas pu partir (SMTP) : on ne fait pas croire que c'est envoyé
-    const s = { e: mail, t: Date.now() + RESET_DELAY };
+    const s = { e: mail, n: cur + 1, l: Date.now() };       // seuls les envois réussis comptent
     setSent(s); setNow(Date.now());
     try { localStorage.setItem(RESET_KEY, JSON.stringify(s)); } catch {}
     setSentTo(to);                                    // même écran que l'email existe ou non (on ne révèle pas qui a un compte)
@@ -103,20 +108,24 @@ export default function Login() {
         {forgot && sentTo ? (
           <>
             <p className="text-lg font-medium">{t("login.sentTo", { email: sentTo })}</p>
-            <p className="text-sm text-neutral-400">{t("login.sentIfExists")}</p>
+            <p className="text-sm text-neutral-200">{t("login.sentIfExists")}</p>
+            <p className="text-sm text-neutral-200">{t("login.linkValid")}</p>
             {msg && <p className="text-sm text-amber-300">{msg}</p>}
-            <button type="button" onClick={sendLink} disabled={busy || left > 0} className="w-full rounded-lg bg-amber-400 text-black font-medium py-2 hover:bg-amber-300 disabled:opacity-50 transition duration-100 active:scale-95">
+            <button type="button" onClick={sendLink} disabled={busy || locked} className="w-full rounded-lg bg-amber-400 text-black font-medium py-2 hover:bg-amber-300 disabled:opacity-50 transition duration-100 active:scale-95">
               {busy ? t("login.sending") : t("login.resendLink")}
             </button>
-            {left > 0 && <p className="text-xs text-neutral-400">{t("login.resendIn", { d: waitText })}</p>}
-            <button type="button" onClick={() => { setSentTo(null); setF((c) => ({ ...c, email: "" })); setMsg(null); }} className="w-full rounded-lg border border-neutral-600 py-2 text-neutral-300 hover:bg-neutral-800 transition duration-100 active:scale-95">
+            {locked && <p className="text-sm text-amber-300">{t("login.resendLocked", { d: waitText })}</p>}
+            <button type="button" onClick={() => { setSentTo(null); setF((c) => ({ ...c, email: "" })); setMsg(null); }} className="w-full rounded-lg border border-neutral-500 py-2 text-neutral-100 hover:bg-neutral-800 transition duration-100 active:scale-95">
               {t("login.otherEmail")}
+            </button>
+            <button type="button" onClick={() => { setMode("in"); setSentTo(null); setMsg(null); }} className="w-full rounded-lg border border-neutral-500 py-2 text-neutral-100 hover:bg-neutral-800 transition duration-100 active:scale-95">
+              {t("login.backToLogin")}
             </button>
           </>
         ) : (
           <>
         <h1 className="text-lg font-medium">{forgot ? t("login.forgotTitle") : up ? t("login.signUpTitle") : t("login.signIn")}</h1>
-        {forgot && <p className="text-sm text-neutral-400">{t("login.forgotDesc")}</p>}
+        {forgot && <p className="text-sm text-neutral-200">{t("login.forgotDesc")}</p>}
         {up && (
           <>
             <input placeholder={t("login.church")} value={f.church} onChange={set("church")} className={input} />
@@ -131,7 +140,7 @@ export default function Login() {
         <input type="email" required autoComplete="email" placeholder={up ? t("login.emailReq") : t("login.email")} value={f.email} onChange={set("email")} className={input} />
         {!forgot && <input type="password" required minLength={8} maxLength={72} autoComplete={up ? "new-password" : "current-password"} placeholder={up ? t("login.passwordReq") : t("login.password")} value={f.password} onChange={set("password")} className={input} />}
         {up && <input type="password" required minLength={8} maxLength={72} autoComplete="new-password" placeholder={t("login.confirm")} value={f.confirm} onChange={set("confirm")} className={input} />}
-        {mode === "in" && <button type="button" onClick={() => { setMode("forgot"); setMsg(null); setSentTo(null); }} className="block text-sm text-neutral-400 hover:text-amber-300">{t("login.forgot")}</button>}
+        {mode === "in" && <button type="button" onClick={() => { setMode("forgot"); setMsg(null); setSentTo(null); }} className="block text-sm text-neutral-200 hover:text-amber-300">{t("login.forgot")}</button>}
         {msg && <p className="text-sm text-amber-300">{msg}</p>}
         <button disabled={busy} className="w-full rounded-lg bg-amber-400 text-black font-medium py-2 hover:bg-amber-300 disabled:opacity-50 transition duration-100 active:scale-95">
           {busy ? (
@@ -141,7 +150,7 @@ export default function Login() {
             </span>
           ) : forgot ? t("login.sendLink") : up ? t("login.submitUp") : t("login.submitIn")}
         </button>
-        <button type="button" onClick={() => { setMode(forgot || up ? "in" : "up"); setMsg(null); setSentTo(null); }} className={forgot ? "w-full rounded-lg border border-neutral-600 py-2 text-neutral-300 hover:bg-neutral-800 transition duration-100 active:scale-95" : "w-full text-sm text-neutral-400 hover:text-white"}>
+        <button type="button" onClick={() => { setMode(forgot || up ? "in" : "up"); setMsg(null); setSentTo(null); }} className={forgot ? "w-full rounded-lg border border-neutral-500 py-2 text-neutral-100 hover:bg-neutral-800 transition duration-100 active:scale-95" : "w-full text-sm text-neutral-200 hover:text-white"}>
           {forgot ? t("login.backToLogin") : up ? t("login.haveAccount") : t("login.noAccount")}
         </button>
           </>

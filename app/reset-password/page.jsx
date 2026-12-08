@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n/client";
 import LangSwitch from "../LangSwitch";
 
-const input = "w-full rounded-lg bg-neutral-800 border border-neutral-700 px-3 py-2 outline-none focus:border-amber-400";
+const input = "w-full rounded-lg bg-neutral-800 border border-neutral-600 px-3 py-2 outline-none placeholder:text-neutral-400 focus:border-amber-400";
 
 export default function ResetPassword() {
   const t = useT();
@@ -56,16 +56,16 @@ export default function ResetPassword() {
       </div>
       <form onSubmit={submit} className="w-full max-w-sm space-y-3">
         <h1 className="text-lg font-medium">{t("rst.title")}</h1>
-        <p className="text-sm text-neutral-400">{t("rst.desc")}</p>
+        <p className="text-sm text-neutral-200">{t("rst.desc")}</p>
         <input type={type} required minLength={8} maxLength={72} autoFocus autoComplete="new-password" disabled={!ready} placeholder={t("pwd.new")} value={pw} onChange={(e) => setPw(e.target.value)} className={input} />
         <input type={type} required minLength={8} maxLength={72} autoComplete="new-password" disabled={!ready} placeholder={t("pwd.confirm")} value={confirm} onChange={(e) => setConfirm(e.target.value)} className={input} />
-        <button type="button" onClick={() => setShow((x) => !x)} className="text-sm text-neutral-400 hover:text-white">{show ? t("rst.hide") : t("rst.show")}</button>
+        <button type="button" onClick={() => setShow((x) => !x)} className="text-sm text-neutral-200 hover:text-white">{show ? t("rst.hide") : t("rst.show")}</button>
         {confirm && pw === confirm && pw.length >= 8 && <p className="text-sm text-green-400">{t("rst.match")}</p>}
         {msg && <p className="text-sm text-amber-300">{msg}</p>}
         <button disabled={busy || !ready} className="w-full rounded-lg bg-amber-400 text-black font-medium py-2 hover:bg-amber-300 disabled:opacity-50 transition duration-100 active:scale-95">
           {busy ? t("common.saving") : t("rst.submit")}
         </button>
-        <p className="text-xs text-neutral-500">{t("rst.hint")}</p>
+        <p className="text-xs text-neutral-300">{t("rst.hint")}</p>
       </form>
     </main>
   );
