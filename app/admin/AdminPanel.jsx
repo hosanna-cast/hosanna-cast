@@ -10,6 +10,7 @@ import { ScreenPreview } from "../display/Screen";
 import Backgrounds, { MAX_BG, DEFAULT_TEXT, bgStyle } from "../control/Backgrounds";
 import { THEME_BG, THEMES, DEFAULT_THEME, sameBg } from "@/lib/verseThemes";
 import DisplaySettings from "../control/DisplaySettings";
+import Tuto from "./Tuto";
 import { DEFAULT_SETTINGS, mergeSettings, resizeLogo, LOGO_MAX, LIMITS } from "@/lib/displaySettings";
 
 const card = "rounded-xl bg-neutral-800/60 border border-neutral-700 p-4";
@@ -239,7 +240,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
         <div className="grid gap-4 md:grid-cols-[200px_minmax(0,1fr)] items-start">
           {/* menu : titres à gauche (onglets en haut sur téléphone) */}
           <nav className="flex md:flex-col gap-1 rounded-xl bg-neutral-800/60 border border-neutral-700 p-2">
-            {[["profils", t("admin.nav.profils")], ["fond", t("admin.nav.fond")], ["affichage", t("admin.nav.affichage")], ["langue", t("admin.nav.langue")]].map(([k, l]) => (
+            {[["profils", t("admin.nav.profils")], ["fond", t("admin.nav.fond")], ["affichage", t("admin.nav.affichage")], ["langue", t("admin.nav.langue")], ["tuto", t("admin.nav.tuto")]].map(([k, l]) => (
               <button key={k} onClick={() => setSection(k)}
                 className={`flex-1 md:flex-none text-left px-3 py-2 rounded-lg text-sm transition duration-100 active:scale-95 ${section === k ? "bg-amber-400 text-white font-medium" : "text-neutral-300 hover:bg-neutral-700"}`}>{l}</button>
             ))}
@@ -440,6 +441,8 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
           <p className="text-xs text-neutral-500 mt-4">{t("admin.sharedNote")}</p>
         </section>
           )}
+
+          {section === "tuto" && <Tuto card={card} />}
 
           {section === "langue" && (
         <section className={card}>
