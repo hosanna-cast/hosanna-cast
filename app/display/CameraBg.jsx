@@ -5,13 +5,16 @@ import { useT } from "@/lib/i18n/client";
 
 const KEY = "hc-camera";
 
-export default function CameraBg({ hideControls }) {
+export default function CameraBg({ hideControls, onStop }) {
   const t = useT();
   const video = useRef(null);
   const [list, setList] = useState([]);
   const [id, setId] = useState(null);            // null = pas encore lu
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [help, setHelp] = useState(false);       // petit tuto : ouvert la première fois, puis via ❓
+  useEffect(() => { try { setHelp(!localStorage.getItem(KEY + "-help")); } catch { setHelp(true); } }, []);
+  const closeHelp = () => { setHelp(false); try { localStorage.setItem(KEY + "-help", "1"); } catch {} };
 
   useEffect(() => { try { setId(localStorage.getItem(KEY) || ""); } catch { setId(""); } }, []);
 
@@ -44,11 +47,25 @@ export default function CameraBg({ hideControls }) {
           📷 {t("dp.camError")}
         </button>
       )}
-      {!hideControls && list.length > 1 && (
-        <select value={id || ""} onChange={(e) => pick(e.target.value)} className="absolute top-3 right-3 z-50 rounded-lg bg-black/80 text-white text-sm px-2 py-1">
-          <option value="">📷 {t("dp.camDefault")}</option>
-          {list.map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || `Camera ${i + 1}`}</option>)}
-        </select>
+      {/* boutons : ils disparaissent quand la souris ne bouge plus, pour ne pas rester dans le direct */}
+      <div className={`absolute top-3 right-3 z-50 flex gap-2 text-sm text-white transition-opacity focus-within:opacity-100 ${hideControls && !help ? "opacity-0" : ""}`}>
+        {list.length > 1 && (
+          <select value={id || ""} onChange={(e) => { pick(e.target.value); e.target.blur(); }} className="max-w-[40vw] rounded-lg bg-black/80 px-2 py-1">
+            <option value="">📷 {t("dp.camDefault")}</option>
+            {list.map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || `Camera ${i + 1}`}</option>)}
+          </select>
+        )}
+        <button type="button" onClick={() => setHelp((x) => !x)} className="rounded-lg bg-black/80 px-3 py-1">❓ {t("dp.camHelp")}</button>
+        <button type="button" onClick={onStop} className="rounded-lg bg-red-600 hover:bg-red-500 px-3 py-1">✖ {t("common.close")}</button>
+      </div>
+      {help && (
+        <div className="absolute top-14 right-3 z-50 w-[min(24rem,90vw)] max-h-[80vh] overflow-auto rounded-xl bg-black/90 text-white text-sm p-4">
+          <p className="font-semibold mb-2">🎥 {t("dp.camTitle")}</p>
+          <ol className="list-decimal pl-5 space-y-1.5">
+            {[1, 2, 3, 4, 5].map((n) => <li key={n}>{t(`dp.camStep${n}`)}</li>)}
+          </ol>
+          <button type="button" onClick={closeHelp} className="mt-3 w-full rounded-lg bg-amber-400 text-black font-medium py-1.5">👍 {t("dp.camOk")}</button>
+        </div>
       )}
     </>
   );

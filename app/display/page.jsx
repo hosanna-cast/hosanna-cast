@@ -25,6 +25,8 @@ export default function Display() {
   const [cfg, setCfg] = useState(DEFAULT_SETTINGS);     // réglages bandeau / plein écran envoyés par la console
   const [logo, setLogo] = useState(null);                 // logo (PNG transparent) envoyé par la console
   const [camera, setCamera] = useState(false);            // /display?k=…&camera=1 : caméra en fond + bandeau (direct sans OBS)
+  const [camOff, setCamOff] = useState(false);            // ✖ : caméra coupée
+  const stopCam = () => { setCamOff(true); window.close(); };   // le navigateur ne ferme que les onglets ouverts par un script : sinon on affiche l'écran « arrêtée »
   const vid = useRef(null);
   const chRef = useRef(null);
   const resume = useRef({ url: null, t: 0 });              // reprise de la vidéo si l'écran noir est activé puis retiré
@@ -149,10 +151,18 @@ export default function Display() {
     if (el.paused) el.play().catch(() => {});
   };
 
+  if (camOff) return (
+    <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-neutral-900 text-white text-center p-6">
+      <p className="text-xl">📷 {tr("dp.camStopped")}</p>
+      <p className="text-neutral-400">{tr("dp.camCloseTab")}</p>
+      <button type="button" onClick={() => setCamOff(false)} className="rounded-lg bg-amber-400 text-black font-medium px-4 py-2">{tr("dp.camRestart")}</button>
+    </div>
+  );
+
   return (
     <div className="fixed inset-0" style={idle ? { cursor: "none" } : undefined}
          onClick={unmute}>
-      {camera && <CameraBg hideControls={idle} />}
+      {camera && <CameraBg hideControls={idle} onStop={stopCam} />}
       <Screen v={v} blank={blank} wall={wall} bg={bg} theme={theme} layout={camera ? "band" : layout} cfg={cfg} logo={logo} textColor={textColor}
               transparent={transparent || camera} txtRef={null} vidRef={vid} resume={resume} forcedMute={forcedMute} report={report} />
       {debug && (
