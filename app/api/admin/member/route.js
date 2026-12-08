@@ -83,7 +83,7 @@ export async function POST(req) {
   if (!u?.user) return fail(t("api.accountNotFound"), 404);
   // tant qu'aucun mot de passe n'est choisi, la console reste fermée
   await admin.auth.admin.updateUserById(b.userId, { app_metadata: { ...(u.user.app_metadata || {}), must_change_password: true } });
-  const sent = await deliver(req, { userId: b.userId, channel: b.channel, locale: b.locale, role: targetRole, email: u.user.email,
+  const sent = await deliver(req, { userId: b.userId, channel: b.channel, reset: b.reset === true, locale: b.locale, role: targetRole, email: u.user.email,
     name: [p?.first_name, p?.last_name].filter(Boolean).join(" "), church: ch?.name || "" });
   return NextResponse.json({ ok: true, sent });
 }

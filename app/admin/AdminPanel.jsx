@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { ROLE_IDS, roleLabel, roleDesc } from "@/lib/roles";
 import { useT, useLocale, useSetLocale } from "@/lib/i18n/client";
@@ -185,6 +185,18 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
     return out;
   };
   const startEdit = (u) => { setMsg(null); setMade(null); setEditId(u.user_id); setEdit({ first: u.first_name || "", last: u.last_name || "", email: u.email || "", role: u.role }); };
+  const [viewId, setViewId] = useState(null);         // 👁️ fiche ouverte
+  const [resetId, setResetId] = useState(null);       // 🔑 choix e-mail / WhatsApp
+  const fullName = (u) => [u.first_name, u.last_name].filter(Boolean).join(" ") || "—";
+  const sendReset = async (u, channel) => {
+    setMsg(null); setMade(null); setWaNum(""); setSaving(true);
+    try {
+      const out = await api("POST", { userId: u.user_id, channel, locale: churchLocale, reset: true });
+      setMade({ email: u.email, reset: true, ...out.sent });
+      setResetId(null);
+    } catch (err) { setMsg(err.message); }
+    finally { setSaving(false); }
+  };
   const resend = async (channel) => {
     setMsg(null); setSaving(true);
     try {
@@ -251,7 +263,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
           {made && (
             <div className="mb-4 rounded-lg bg-green-500/10 border border-green-500/40 p-3 text-sm">
               <p className={`font-medium mb-1 ${made.error ? "text-amber-300" : "text-green-300"}`}>
-                {made.error ? t("msg.failed", { msg: made.error }) : t(made.channel === "email" ? "msg.sent" : "msg.waReady")}
+                {made.error ? t("msg.failed", { msg: made.error }) : t(made.channel === "email" ? (made.reset ? "msg.resetSent" : "msg.sent") : "msg.waReady")}
               </p>
               <p className="text-neutral-300">{made.email}</p>
               {made.text && (
@@ -288,9 +300,14 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
             </form>
           )}
           {!members ? <p className="text-sm text-neutral-500">{t("common.loading")}</p> : (
-            <ul className="divide-y divide-neutral-700">
+            <div className="overflow-x-auto rounded-lg border border-neutral-700">
+            <table className="w-full min-w-[34rem] text-sm text-left">
+              <thead className="bg-neutral-900 text-xs uppercase text-neutral-400">
+                <tr>{["admin.fullName", "admin.email", "admin.role", "admin.actions"].map((k) => <th key={k} className="px-3 py-2 font-medium">{t(k)}</th>)}</tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-700">
               {members.map((u) => editId === u.user_id && edit ? (
-                <li key={u.user_id} className="py-3">
+                <tr key={u.user_id}><td colSpan={4} className="py-3">
                   <form onSubmit={saveEdit} className="rounded-lg bg-neutral-800 p-3 space-y-2">
                     <div className="grid grid-cols-2 gap-2">
                       <input required placeholder={t("admin.first")} value={edit.first} onChange={setE("first")} className={field} />
@@ -311,19 +328,42 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
                       <button type="button" onClick={() => { setEditId(null); setEdit(null); }} className="rounded-lg bg-neutral-700 hover:bg-neutral-600 text-sm px-4">{t("common.cancel")}</button>
                     </div>
                   </form>
-                </li>
+                </td></tr>
               ) : (
-                <li key={u.user_id} className="py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <div className="min-w-0 flex-1 basis-48">
-                    <div className="text-sm truncate">{[u.first_name, u.last_name].filter(Boolean).join(" ") || u.email} {u.is_me && <span className="text-xs text-amber-300">{t("admin.you")}</span>}</div>
-                    <div className="text-xs text-neutral-500 truncate">{u.email}</div>
-                  </div>
-                  <span className="rounded-full bg-neutral-700 px-2.5 py-0.5 text-xs text-amber-300">{ROLE_IDS.includes(u.role) ? roleLabel(t, u.role) : u.role}</span>
-                  <button onClick={() => startEdit(u)} className="text-sm text-neutral-300 hover:text-amber-300">{t("common.edit")}</button>
-                  <button onClick={() => remove(u)} disabled={u.is_me} className="text-sm text-neutral-400 hover:text-red-400 disabled:opacity-30 disabled:pointer-events-none">{t("common.delete")}</button>
-                </li>
+                <Fragment key={u.user_id}>
+                <tr className="hover:bg-neutral-800">
+                  <td className="px-3 py-2">{fullName(u)} {u.is_me && <span className="text-xs text-amber-300">{t("admin.you")}</span>}</td>
+                  <td className="px-3 py-2 text-neutral-400 break-all">{u.email}</td>
+                  <td className="px-3 py-2"><span className="whitespace-nowrap rounded-full bg-neutral-700 px-2.5 py-0.5 text-xs text-amber-300">{ROLE_IDS.includes(u.role) ? roleLabel(t, u.role) : u.role}</span></td>
+                  <td className="px-3 py-2 whitespace-nowrap">
+                      <button type="button" onClick={() => { setResetId(null); setViewId(viewId === u.user_id ? null : u.user_id); }} title={t("admin.view")} aria-label={t("admin.view")} className="rounded-md px-2 py-1 text-base hover:bg-neutral-700 disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition">👁️</button>
+                      <button type="button" onClick={() => { setViewId(null); setResetId(null); startEdit(u); }} title={t("common.edit")} aria-label={t("common.edit")} className="rounded-md px-2 py-1 text-base hover:bg-neutral-700 disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition">✏️</button>
+                      <button type="button" onClick={() => { setViewId(null); setResetId(resetId === u.user_id ? null : u.user_id); }} disabled={u.is_me} title={t("admin.reset")} aria-label={t("admin.reset")} className="rounded-md px-2 py-1 text-base hover:bg-neutral-700 disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition">🔑</button>
+                      <button type="button" onClick={() => remove(u)} disabled={u.is_me} title={t("common.delete")} aria-label={t("common.delete")} className="rounded-md px-2 py-1 text-base hover:bg-neutral-700 disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition">🗑️</button>
+                  </td>
+                </tr>
+                {viewId === u.user_id && (
+                  <tr><td colSpan={4} className="px-3 py-3 bg-neutral-800 space-y-1">
+                    <p className="font-medium">{fullName(u)}</p>
+                    <p className="text-neutral-300">{u.email}</p>
+                    {ROLE_IDS.includes(u.role) && <p className="text-neutral-400"><b className="text-amber-300">{roleLabel(t, u.role)}</b> : {roleDesc(t, u.role)}</p>}
+                  </td></tr>
+                )}
+                {resetId === u.user_id && (
+                  <tr><td colSpan={4} className="px-3 py-3 bg-neutral-800">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-neutral-300">{t("msg.resend")}</span>
+                      <button type="button" disabled={saving} onClick={() => sendReset(u, "email")} className="rounded-lg bg-amber-400 text-black font-medium px-3 py-1.5 disabled:opacity-60">✉️ {t("wel.email")}</button>
+                      <button type="button" disabled={saving} onClick={() => sendReset(u, "whatsapp")} className="rounded-lg bg-green-600 text-white font-medium px-3 py-1.5 disabled:opacity-60">💬 WhatsApp</button>
+                      <button type="button" onClick={() => setResetId(null)} className="text-neutral-400 hover:text-white px-2">{t("common.cancel")}</button>
+                    </div>
+                  </td></tr>
+                )}
+                </Fragment>
               ))}
-            </ul>
+              </tbody>
+            </table>
+            </div>
           )}
         </div>
         </section>
