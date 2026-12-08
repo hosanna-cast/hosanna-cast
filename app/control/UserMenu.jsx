@@ -21,7 +21,7 @@ const I = {
 };
 
 // En-tête : bouton Écran + pastille utilisateur avec menu
-export default function UserMenu({ church, copied, onCopy, copiedObs, onCopyObs, onLogout, onRotate }) {
+export default function UserMenu({ church, copied, onCopy, copiedObs, onCopyObs, copiedCam, onCopyCam, onLogout, onRotate }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const box = useRef(null);
@@ -75,6 +75,13 @@ export default function UserMenu({ church, copied, onCopy, copiedObs, onCopyObs,
               <span>
                 {copiedObs ? t("menu.copied") : t("menu.copyObs")}
                 <span className="block text-xs text-neutral-400">{t("menu.copyObsDesc")}</span>
+              </span>
+            </button>
+            <button role="menuitem" onClick={onCopyCam} className="w-full flex items-start gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-neutral-700">
+              <Icon d={copiedCam ? I.check : I.copy} className="h-[18px] w-[18px] mt-0.5 text-neutral-400" />
+              <span>
+                {copiedCam ? t("menu.copied") : t("menu.copyCam")}
+                <span className="block text-xs text-neutral-400">{t("menu.copyCamDesc")}</span>
               </span>
             </button>
             {onRotate && (

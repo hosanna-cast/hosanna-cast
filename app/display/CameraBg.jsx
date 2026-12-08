@@ -1,0 +1,55 @@
+"use client";
+// /display?k=…&camera=1 : la caméra de cet ordinateur en fond, le bandeau des versets / chants par-dessus
+import { useEffect, useRef, useState } from "react";
+import { useT } from "@/lib/i18n/client";
+
+const KEY = "hc-camera";
+
+export default function CameraBg({ hideControls }) {
+  const t = useT();
+  const video = useRef(null);
+  const [list, setList] = useState([]);
+  const [id, setId] = useState(null);            // null = pas encore lu
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => { try { setId(localStorage.getItem(KEY) || ""); } catch { setId(""); } }, []);
+
+  useEffect(() => {
+    if (id === null) return;
+    let stream, off = false;
+    const size = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+    (async () => {
+      try {
+        // le son n'est pas capté ici : il est choisi dans YouTube / Zoom / Meet
+        stream = await navigator.mediaDevices.getUserMedia({ video: id ? { ...size, deviceId: { ideal: id } } : size });
+        if (off) return stream.getTracks().forEach((x) => x.stop());
+        video.current.srcObject = stream;
+        setFailed(false);
+        stream.getVideoTracks()[0].onended = () => setFailed(true);   // câble débranché
+        const all = await navigator.mediaDevices.enumerateDevices();
+        if (!off) setList(all.filter((d) => d.kind === "videoinput"));
+      } catch { if (!off) setFailed(true); }
+    })();
+    return () => { off = true; stream?.getTracks().forEach((x) => x.stop()); };
+  }, [id, retry]);
+
+  const pick = (v) => { setId(v); try { localStorage.setItem(KEY, v); } catch {} };
+
+  return (
+    <>
+      <video ref={video} autoPlay muted playsInline className="absolute inset-0 h-full w-full object-cover bg-black" />
+      {failed && (
+        <button type="button" onClick={() => setRetry((n) => n + 1)} className="absolute top-3 left-1/2 -translate-x-1/2 z-50 rounded-lg bg-black/80 text-amber-300 text-sm px-4 py-2">
+          📷 {t("dp.camError")}
+        </button>
+      )}
+      {!hideControls && list.length > 1 && (
+        <select value={id || ""} onChange={(e) => pick(e.target.value)} className="absolute top-3 right-3 z-50 rounded-lg bg-black/80 text-white text-sm px-2 py-1">
+          <option value="">📷 {t("dp.camDefault")}</option>
+          {list.map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || `Camera ${i + 1}`}</option>)}
+        </select>
+      )}
+    </>
+  );
+}

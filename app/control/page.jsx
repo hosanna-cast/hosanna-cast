@@ -317,6 +317,8 @@ export default function Control() {
   }, [church?.id, church?.role]);
   const screenUrl = () => `${location.origin}/display?k=${church.token}`;
   const copyObs = () => navigator.clipboard?.writeText(`${screenUrl()}&transparent=1`).then(() => { setCopiedObs(true); setTimeout(() => setCopiedObs(false), 1500); });
+  const [copiedCam, setCopiedCam] = useState(false);
+  const copyCam = () => navigator.clipboard?.writeText(`${screenUrl()}&camera=1`).then(() => { setCopiedCam(true); setTimeout(() => setCopiedCam(false), 1500); });
   const copyScreen = () => navigator.clipboard?.writeText(screenUrl()).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
   // « Afficher sur l'appareil » : ouvre l'écran de projection sur le projecteur branché à cet appareil (2ᵉ écran si disponible),
   // le rouvre / le ferme d'un clic. La fenêtre demande l'état complet à son ouverture : elle n'est jamais vide.
@@ -937,7 +939,7 @@ export default function Control() {
               ))}
             </div>
           )}
-          <UserMenu church={church} onRotate={church.role === "admin" ? rotateToken : null} copied={copied} onCopy={copyScreen} copiedObs={copiedObs} onCopyObs={copyObs} onLogout={logout} />
+          <UserMenu church={church} onRotate={church.role === "admin" ? rotateToken : null} copied={copied} onCopy={copyScreen} copiedObs={copiedObs} onCopyObs={copyObs} copiedCam={copiedCam} onCopyCam={copyCam} onLogout={logout} />
         </div>
         </div>
       </header>

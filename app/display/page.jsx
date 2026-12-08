@@ -6,6 +6,7 @@ import { DEFAULT_SETTINGS, mergeSettings, loadSettings, saveSettings, loadLogo, 
 import { useWakeLock } from "@/lib/useWakeLock";
 import { useT } from "@/lib/i18n/client";
 import Screen from "./Screen";
+import CameraBg from "./CameraBg";
 
 // messages dont l'écran confirme la réception à la console (sans confirmation, elle renvoie l'état complet)
 const ACKED = new Set(["show", "update", "clear", "blank", "snapshot"]);
@@ -23,6 +24,7 @@ export default function Display() {
   const [forcedMute, setForcedMute] = useState(false);     // le navigateur a bloqué le son : un clic sur la page le réactive
   const [cfg, setCfg] = useState(DEFAULT_SETTINGS);     // réglages bandeau / plein écran envoyés par la console
   const [logo, setLogo] = useState(null);                 // logo (PNG transparent) envoyé par la console
+  const [camera, setCamera] = useState(false);            // /display?k=…&camera=1 : caméra en fond + bandeau (direct sans OBS)
   const vid = useRef(null);
   const chRef = useRef(null);
   const resume = useRef({ url: null, t: 0 });              // reprise de la vidéo si l'écran noir est activé puis retiré
@@ -49,7 +51,7 @@ export default function Display() {
     const onFs = () => { const on = !!document.fullscreenElement; setIsFs(on); if (on) { try { window.opener?.postMessage({ hc: "fs-ok" }, location.origin); } catch {} } };
     const onKey = (e) => { if ((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey) toggleFs(); };
     // un seul geste (clic ou touche) n'importe où dans la fenêtre : plein écran (les navigateurs l'exigent)
-    const first = () => { if (!document.fullscreenElement && !new URLSearchParams(location.search).get("transparent")) enterFs(); };
+    const first = () => { if (!document.fullscreenElement && !/[?&](transparent|camera)=1/.test(location.search)) enterFs(); };
     // la console (qui m'a ouvert par un clic) me délègue le geste : plein écran sans clic dans cette fenêtre
     const onMsg = (e) => { if (e.origin === location.origin && e.data?.hc === "fs") enterFs(); };
     window.addEventListener("message", onMsg);
@@ -75,6 +77,7 @@ export default function Display() {
       document.documentElement.style.background = "transparent";
       document.body.style.background = "transparent";
     }
+    if (qs.get("camera") === "1") setCamera(true);
     const cached = loadBgState();
     if (cached) { setBg(cached.bg); setTheme(cached.theme); if (cached.textColor) setTextColor(cached.textColor); }
     setCfg(loadSettings());                          // dernière version reçue, gardée sur cet appareil (avant que la console réponde)
@@ -124,7 +127,7 @@ export default function Display() {
 
   // vidéo : démarre toute seule ; si le navigateur refuse le son, elle démarre sans son (un clic le réactive)
   // la console sait ainsi si la vidéo joue vraiment (et pourquoi pas)
-  const report = (status) => chRef.current?.postMessage({ type: "mediaStatus", status });
+  const report = (status) => { if (!/[?&]camera=1/.test(location.search)) chRef.current?.postMessage({ type: "mediaStatus", status }); };   // le direct ne parle pas à la place du projecteur
   const media = !blank && v?.kind === "media" && v.mediaType === "video";
   useEffect(() => {
     const el = vid.current;
@@ -149,15 +152,16 @@ export default function Display() {
   return (
     <div className="fixed inset-0" style={idle ? { cursor: "none" } : undefined}
          onClick={unmute}>
-      <Screen v={v} blank={blank} wall={wall} bg={bg} theme={theme} layout={layout} cfg={cfg} logo={logo} textColor={textColor}
-              transparent={transparent} txtRef={null} vidRef={vid} resume={resume} forcedMute={forcedMute} report={report} />
+      {camera && <CameraBg hideControls={idle} />}
+      <Screen v={v} blank={blank} wall={wall} bg={bg} theme={theme} layout={camera ? "band" : layout} cfg={cfg} logo={logo} textColor={textColor}
+              transparent={transparent || camera} txtRef={null} vidRef={vid} resume={resume} forcedMute={forcedMute} report={report} />
       {debug && (
         <pre className="absolute top-2 left-2 z-50 max-w-[90vw] overflow-hidden rounded bg-black/80 text-green-300 text-xs p-2 pointer-events-none select-none">
 {`wall=${wall}  blank=${blank}  layout=${layout}  v=${v ? (v.kind || "verse") + ":" + (v.ref || "") : "null"}
 bg=${bg ? bg.type + ":" + String(bg.value).slice(0, 24) : "null"}  theme=${theme || "null"}  text=${textColor}`}
         </pre>
       )}
-      {hint && !isFs && !transparent && !embedded && (
+      {hint && !isFs && !transparent && !camera && !embedded && (
         <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/70 text-white/70 text-xs px-3 py-1 pointer-events-none select-none">
           {tr("dp.fsHint")}
         </div>
