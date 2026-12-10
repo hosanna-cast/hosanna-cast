@@ -918,7 +918,7 @@ export default function Control() {
             <img src="/logo-96.png" alt="" width={40} height={40} className="h-9 w-9 sm:h-10 sm:w-10" />
             <span className="text-xl sm:text-2xl font-semibold leading-none">Hosanna <span className="text-amber-400">Cast</span></span>
           </a>
-          <p className="mt-1.5 text-sm sm:text-base text-amber-400">Project the Word, simply.</p>
+          <p className="mt-1 text-xs text-amber-400">Project the Word, simply.</p>
         </div>
     {(tabs.length > 1 || church.role !== "standard") && (
     <div className="w-full lg:w-auto lg:justify-self-start lg:col-start-1 lg:row-start-2 flex flex-wrap gap-1 bg-neutral-800 rounded-lg p-1">
