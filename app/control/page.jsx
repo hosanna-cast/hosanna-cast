@@ -14,6 +14,7 @@ import { ScreenPreview } from "../display/Screen";
 import { openOnSecondScreen, prepareScreens } from "@/lib/secondScreen";
 import { useChurch } from "@/lib/church";
 import UserMenu from "./UserMenu";
+import ChurchBadge from "./ChurchBadge";
 import { DEFAULT_SETTINGS, mergeSettings, loadSettings, saveSettings, loadLogo, saveLogo } from "@/lib/displaySettings";
 import { fetchChurchSettings, migrateLegacy, appliedOf, watchChurchSettings, cacheLocally } from "@/lib/churchSettings";
 import { useT, useLocale } from "@/lib/i18n/client";
@@ -906,10 +907,13 @@ export default function Control() {
     <main className={`min-h-screen bg-neutral-900 text-white p-3 sm:p-6 2xl:px-10 ${typing ? "pb-[55vh] lg:pb-6" : ""}`}>
       {/* barre du haut */}
       <header className="mb-5 sm:mb-8 space-y-3">
-        <a href="/" title={tr("common.home")} className="inline-flex items-center gap-2.5 transition duration-100 active:scale-95">
-          <img src="/logo-96.png" alt="" width={40} height={40} className="h-9 w-9 sm:h-10 sm:w-10" />
-          <span className="text-xl sm:text-2xl font-semibold leading-none">Hosanna <span className="text-amber-400">Cast</span></span>
-        </a>
+        <div className="flex items-center justify-between gap-3">
+          <a href="/" title={tr("common.home")} className="inline-flex shrink-0 items-center gap-2.5 transition duration-100 active:scale-95">
+            <img src="/logo-96.png" alt="" width={40} height={40} className="h-9 w-9 sm:h-10 sm:w-10" />
+            <span className="text-xl sm:text-2xl font-semibold leading-none">Hosanna <span className="text-amber-400">Cast</span></span>
+          </a>
+          <ChurchBadge church={church} logo={logo} />
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
     {(tabs.length > 1 || church.role !== "standard") && (
     <div className="w-full lg:w-auto flex flex-wrap gap-1 bg-neutral-800 rounded-lg p-1">
@@ -1156,8 +1160,9 @@ export default function Control() {
             placeholder={bible ? tr("pg.searchPh") : tr("ov.loadingBible")}
             className="w-full text-base sm:text-xl p-2.5 sm:p-3.5 rounded-xl bg-neutral-800 outline-none focus:ring-2 ring-amber-400" />
 
-          <div className={tab === "notes" && wide ? "grid gap-3 xl:grid-cols-2 items-start mt-3" : ""}>
-          {tab === "notes" && wide && <div ref={setStageEl} className="min-w-0 empty:hidden" />}
+          {/* note ouverte au-dessus, chapitre en dessous : chacun garde toute la largeur (comme dans l'onglet Bible) */}
+          <div>
+          {tab === "notes" && wide && <div ref={setStageEl} className="min-w-0 mt-3 max-h-[40vh] overflow-y-auto rounded-xl empty:hidden" />}
           <div className="min-w-0">
           <ul className="mt-2 lg:mt-3 space-y-1 max-h-[36vh] overflow-y-auto lg:max-h-none lg:overflow-visible">
             {results.map((r, i) => (
@@ -1274,7 +1279,7 @@ export default function Control() {
           {tab !== "annonces" && !isOrateur && (
           <div className="mt-2 lg:mt-3 grid grid-cols-3 gap-1 rounded-lg bg-neutral-800 p-1" role="group" aria-label={tr("pg.layoutAria")}>
             <button onClick={toggleBg} disabled={!canProject} aria-pressed={wall} title={!screenBg ? tr("scr.bgNone") : wall ? tr("scr.bgHide") : tr("scr.bgShow")}
-              className={`rounded-md py-1.5 text-sm transition duration-100 active:scale-95 disabled:opacity-40 disabled:pointer-events-none border ${wall ? "border-sky-400/60 bg-sky-400/15 text-sky-200" : "border-neutral-600 text-neutral-300 hover:bg-neutral-700"}`}>{tr("scr.bg")}{!screenBg && <span className="ml-1 text-amber-300" aria-hidden>⚠</span>}</button>
+              className={`rounded-md py-1.5 text-sm transition duration-100 active:scale-95 disabled:opacity-40 disabled:pointer-events-none border ${wall ? "border-sky-400/60 bg-sky-400/15 text-sky-200" : "border-neutral-600 text-neutral-300 hover:bg-neutral-700"}`}>{tr("scr.bg")}</button>
             {[["full", tr("scr.layoutFull")], ["band", tr("scr.layoutBand")]].map(([k, l]) => (
               <button key={k} onClick={() => setLayoutMode(k)} disabled={!canProject} aria-pressed={layout === k}
                 className={`rounded-md py-1.5 text-sm transition duration-100 active:scale-95 disabled:opacity-40 disabled:pointer-events-none ${layout === k ? "bg-amber-400 text-black font-medium" : "text-neutral-300 hover:bg-neutral-700"}`}>{l}</button>

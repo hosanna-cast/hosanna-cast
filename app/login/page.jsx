@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useT, useLocale, applyLocaleAfterLogin } from "@/lib/i18n/client";
 import { saveChurchSettings } from "@/lib/churchSettings";
 import LangSwitch from "../LangSwitch";
+import CountrySelect from "./CountrySelect";
 
 const input = "w-full rounded-lg bg-neutral-800 border border-neutral-600 px-3 py-2 outline-none placeholder:text-neutral-400 focus:border-amber-400";
 const RESET_KEY = "hc.resetSent";
@@ -62,6 +63,7 @@ export default function Login() {
     setMsg(null);
     if (forgot) { await sendLink(); return; }
 
+    if (up && !f.country) return setMsg(t("login.countryRequired"));
     if (up && f.password !== f.confirm) return setMsg(t("login.mismatch"));
     setBusy(true);
     const supabase = createClient();
@@ -131,7 +133,7 @@ export default function Login() {
             <input placeholder={t("login.church")} value={f.church} onChange={set("church")} className={input} />
             <div className="grid grid-cols-2 gap-3">
               <input required placeholder={t("login.city")} value={f.city} onChange={set("city")} className={input} />
-              <input required placeholder={t("login.country")} value={f.country} onChange={set("country")} className={input} />
+              <CountrySelect value={f.country} onChange={(country) => setF((cur) => ({ ...cur, country }))} className={input} />
               <input required placeholder={t("login.first")} value={f.first} onChange={set("first")} className={input} />
               <input required placeholder={t("login.last")} value={f.last} onChange={set("last")} className={input} />
             </div>
