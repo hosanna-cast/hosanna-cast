@@ -8,7 +8,7 @@ const description = "Bible verses, songs and announcements on your church screen
 export const metadata = {
   title: "Hosanna Cast",
   description,
-  openGraph: { title: "Hosanna Cast", siteName: "Hosanna Cast", description, images: [{ url: "/og-image-v2.png", width: 1200, height: 630 }] },
+  openGraph: { title: "Hosanna Cast", siteName: "Hosanna Cast", description, images: [{ url: "/og-image.png", width: 1200, height: 630 }] },
 };
 
 export default async function RootLayout({ children }) {

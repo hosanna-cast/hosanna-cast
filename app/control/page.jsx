@@ -913,10 +913,13 @@ export default function Control() {
       {/* ordinateur : 2 colonnes, l'église est alignée à gauche avec les boutons (« Aide ») ; téléphone : tout s'empile */}
       <header className="relative mb-5 sm:mb-8 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <FlagBackdrop country={church.country} className="-top-3 -right-3 sm:-top-6 sm:-right-6 2xl:-right-10" />
-        <a href="/" title={tr("common.home")} className="inline-flex justify-self-start items-center gap-2.5 transition duration-100 active:scale-95 lg:col-start-1 lg:row-start-1">
-          <img src="/logo-96.png" alt="" width={40} height={40} className="h-9 w-9 sm:h-10 sm:w-10" />
-          <span className="text-xl sm:text-2xl font-semibold leading-none">Hosanna <span className="text-amber-400">Cast</span></span>
-        </a>
+        <div className="justify-self-start lg:col-start-1 lg:row-start-1">
+          <a href="/" title={tr("common.home")} className="inline-flex items-center gap-2.5 transition duration-100 active:scale-95">
+            <img src="/logo-96.png" alt="" width={40} height={40} className="h-9 w-9 sm:h-10 sm:w-10" />
+            <span className="text-xl sm:text-2xl font-semibold leading-none">Hosanna <span className="text-amber-400">Cast</span></span>
+          </a>
+          <p className="mt-1 text-sm text-neutral-400">Project the Word, simply.</p>
+        </div>
     {(tabs.length > 1 || church.role !== "standard") && (
     <div className="w-full lg:w-auto lg:justify-self-start lg:col-start-1 lg:row-start-2 flex flex-wrap gap-1 bg-neutral-800 rounded-lg p-1">
       {["bible", "notes", "chants", "annonces", "plan"].filter((k) => tabs.includes(k)).map((k) => (
