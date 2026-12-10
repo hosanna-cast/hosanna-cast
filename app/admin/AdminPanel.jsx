@@ -174,6 +174,8 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
   const [form, setForm] = useState(null);             // null = formulaire fermé
   const [creating, setCreating] = useState(false);
   const [made, setMade] = useState(null);             // résultat de l’invitation { email, channel, text, error }
+  const madeBox = useRef(null);
+  useEffect(() => { if (made) madeBox.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [made]);   // le résultat reste visible
   const setF = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const createMember = async (e) => {
     e.preventDefault(); setMsg(null); setCreating(true);
@@ -261,7 +263,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
           <a href="/control" className="rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-medium text-sm px-3.5 py-1.5">{t("admin.back")}</a>
         </header>
 
-        {msg && <p className="text-sm text-amber-300 bg-amber-400/10 rounded-lg px-3 py-2">{msg}</p>}
+        {msg && !form && !editId && <p className="text-sm text-amber-300 bg-amber-400/10 rounded-lg px-3 py-2">{msg}</p>}
 
         <div className="grid gap-4 md:grid-cols-[200px_minmax(0,1fr)] items-start">
           {/* menu : titres à gauche (onglets en haut sur téléphone) */}
@@ -288,7 +290,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
           </div>
 
           {made && (
-            <div className="mb-4 rounded-lg bg-green-500/10 border border-green-500/40 p-3 text-sm">
+            <div ref={madeBox} className="mb-4 rounded-lg bg-green-500/10 border border-green-500/40 p-3 text-sm">
               <p className={`font-medium mb-1 ${made.error ? "text-amber-300" : "text-green-300"}`}>
                 {made.error ? t("msg.failed", { msg: made.error }) : t(made.channel === "email" ? (made.reset ? "msg.resetSent" : "msg.sent") : "msg.waReady")}
               </p>
@@ -321,6 +323,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
                   <label key={v} className="flex items-center gap-2"><input type="radio" name="channel" required value={v} checked={form.channel === v} onChange={setF("channel")} />{l}</label>
                 ))}
               </fieldset>
+              {msg && <p role="alert" className="text-sm text-amber-300 bg-amber-400/10 rounded-lg px-3 py-2">{msg}</p>}
               <div className="flex gap-2 pt-1">
                 <button disabled={creating} className="flex-1 rounded-lg bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-black font-medium text-sm py-2">{creating ? t("admin.creating") : t("admin.create")}</button>
                 <button type="button" onClick={() => setForm(null)} className="rounded-lg bg-neutral-700 hover:bg-neutral-600 text-sm px-4">{t("common.cancel")}</button>
@@ -352,6 +355,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
                         <button key={v} type="button" disabled={saving} onClick={() => resend(v)} className="rounded-lg bg-neutral-700 hover:bg-neutral-600 px-3 py-1.5">{l}</button>
                       ))}
                     </div>
+                    {msg && <p role="alert" className="text-sm text-amber-300 bg-amber-400/10 rounded-lg px-3 py-2">{msg}</p>}
                     <div className="flex gap-2 pt-1">
                       <button disabled={saving} className="flex-1 rounded-lg bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-black font-medium text-sm py-2">{saving ? t("common.saving") : t("common.save")}</button>
                       <button type="button" onClick={() => { setEditId(null); setEdit(null); }} className="rounded-lg bg-neutral-700 hover:bg-neutral-600 text-sm px-4">{t("common.cancel")}</button>
