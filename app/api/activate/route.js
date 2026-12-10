@@ -2,9 +2,19 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readActivation } from "@/lib/activation";
 
+// Robots d'aperçu (WhatsApp…) : une page avec le logo seulement, sans toucher au compte
+const PREVIEW_BOT = /^WhatsApp\/|facebookexternalhit|Facebot|TelegramBot|Twitterbot|Slackbot/i;
+const preview = (origin) => new Response(`<!doctype html><html><head><meta charset="utf-8"><title>Hosanna Cast</title>
+<meta property="og:title" content="Hosanna Cast">
+<meta property="og:image" content="${origin}/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+</head><body></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+
 // Au clic : si la personne n'a pas encore choisi son mot de passe, on crée une session de récupération toute neuve
 export async function GET(req) {
   const url = new URL(req.url);
+  if (PREVIEW_BOT.test(req.headers.get("user-agent") || "")) return preview(url.origin);
   const to = (path) => NextResponse.redirect(new URL(path, url.origin));
   const userId = readActivation(url.searchParams.get("k"));
   const admin = createAdminClient();

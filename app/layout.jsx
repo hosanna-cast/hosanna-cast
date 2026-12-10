@@ -2,7 +2,11 @@ import "./globals.css";
 import { getLocale } from "@/lib/i18n/server";
 import { I18nProvider } from "@/lib/i18n/client";
 
-export const metadata = { title: "Hosanna Cast" };
+// openGraph : image affichée par WhatsApp (et autres) quand on partage un lien du site
+export const metadata = {
+  title: "Hosanna Cast",
+  openGraph: { title: "Hosanna Cast", siteName: "Hosanna Cast", images: [{ url: "/og-image.png", width: 1200, height: 630 }] },
+};
 
 export default async function RootLayout({ children }) {
   const locale = await getLocale();
