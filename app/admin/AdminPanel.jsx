@@ -11,6 +11,7 @@ import Backgrounds, { MAX_BG, DEFAULT_TEXT, bgStyle } from "../control/Backgroun
 import { THEME_BG, THEMES, DEFAULT_THEME, sameBg } from "@/lib/verseThemes";
 import DisplaySettings from "../control/DisplaySettings";
 import Tuto from "./Tuto";
+import CountrySelect from "../login/CountrySelect";
 import { DEFAULT_SETTINGS, mergeSettings, resizeLogo, LOGO_MAX, LIMITS } from "@/lib/displaySettings";
 
 const card = "rounded-xl bg-neutral-800/60 border border-neutral-700 p-4";
@@ -19,16 +20,25 @@ const select = "rounded-lg bg-neutral-800 border border-neutral-600 px-2 py-1.5 
 
 const SAMPLE_VERSE = { ref: "Jean 3:16", version: "LSG", text: "Car Dieu a tant aimé le monde qu'il a donné son Fils unique, afin que quiconque croit en lui ne périsse point, mais qu'il ait la vie éternelle." };
 
-export default function AdminPanel({ churchName, churchId, token, defaultLocale = "fr" }) {
+export default function AdminPanel({ churchName, churchId, token, defaultLocale = "fr", defaultCountry = "" }) {
   const t = useT();
   const locale = useLocale();
   const setLocale = useSetLocale();
   const [churchLocale, setChurchLocale] = useState(defaultLocale);
   const [langSaved, setLangSaved] = useState(false);
+  const [country, setCountry] = useState(defaultCountry);
+  const [countrySaved, setCountrySaved] = useState(false);
   const [members, setMembers] = useState(null);
   const [msg, setMsg] = useState(null);
   const [section, setSection] = useState("profils");     // section affichée à droite : "profils" | "fond" | "affichage" | "langue"
   const db = () => createClient();
+  const changeCountry = async (v) => {
+    const before = country;
+    setMsg(null); setCountry(v); setCountrySaved(false);
+    const { error } = await db().rpc("set_church_country", { new_country: v });
+    if (error) { setCountry(before); setMsg(t("admin.saveFail", { msg: error.message })); }
+    else { setCountrySaved(true); setTimeout(() => setCountrySaved(false), 2000); }
+  };
 
   // fond / texte / logo : on prépare d'abord (brouillon + aperçu), puis « Appliquer » les envoie à l'écran
   const [bgs, setBgs] = useState(() => Array(MAX_BG).fill(null));
@@ -239,8 +249,8 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
 
         <div className="grid gap-4 md:grid-cols-[200px_minmax(0,1fr)] items-start">
           {/* menu : titres à gauche (onglets en haut sur téléphone) */}
-          <nav className="flex md:flex-col gap-1 rounded-xl bg-neutral-800/60 border border-neutral-700 p-2">
-            {[["profils", t("admin.nav.profils")], ["fond", t("admin.nav.fond")], ["affichage", t("admin.nav.affichage")], ["langue", t("admin.nav.langue")], ["tuto", t("admin.nav.tuto")]].map(([k, l]) => (
+          <nav className="flex flex-wrap md:flex-col gap-1 rounded-xl bg-neutral-800/60 border border-neutral-700 p-2">
+            {[["profils", t("admin.nav.profils")], ["fond", t("admin.nav.fond")], ["affichage", t("admin.nav.affichage")], ["langue", t("admin.nav.langue")], ["pays", t("admin.nav.pays")], ["tuto", t("admin.nav.tuto")]].map(([k, l]) => (
               <button key={k} onClick={() => setSection(k)}
                 className={`flex-1 md:flex-none text-left px-3 py-2 rounded-lg text-sm transition duration-100 active:scale-95 ${section === k ? "bg-amber-400 text-white font-medium" : "text-neutral-300 hover:bg-neutral-700"}`}>{l}</button>
             ))}
@@ -443,6 +453,17 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
           )}
 
           {section === "tuto" && <Tuto card={card} />}
+
+          {section === "pays" && (
+        <section className={card}>
+          <h2 className="font-medium mb-1">{t("admin.country.title")}</h2>
+          <p className="text-sm text-neutral-400 mb-3">{t("admin.country.desc")}</p>
+          <div className="grid max-w-sm">
+            <CountrySelect value={country} onChange={changeCountry} className={field} panelClass="left-0 w-full" />
+          </div>
+          {countrySaved && <p className="mt-2 text-xs text-green-400">{t("admin.lang.saved")}</p>}
+        </section>
+          )}
 
           {section === "langue" && (
         <section className={card}>

@@ -6,7 +6,7 @@ import { findCountry, searchCountries, flagSrc } from "@/lib/countries";
 const Flag = ({ code }) => <img src={flagSrc(code)} alt="" loading="lazy" className="h-4 w-[21px] shrink-0 rounded-sm" />;
 
 // Menu déroulant des pays avec drapeaux (un <select> classique ne peut pas afficher d'images). On peut taper pour chercher.
-export default function CountrySelect({ value, onChange, className }) {
+export default function CountrySelect({ value, onChange, className, panelClass = "right-0 w-[calc(200%+0.75rem)]" }) {
   const t = useT();
   const locale = useLocale();
   const lang = locale === "en" ? "en" : "fr";
@@ -46,7 +46,7 @@ export default function CountrySelect({ value, onChange, className }) {
         <span aria-hidden className="text-neutral-400">▾</span>
       </button>
       {open && (
-        <div className="absolute right-0 z-50 mt-1 w-[calc(200%+0.75rem)] rounded-lg border border-neutral-600 bg-neutral-800 p-1.5 shadow-xl">
+        <div className={`absolute ${panelClass} z-50 mt-1 rounded-lg border border-neutral-600 bg-neutral-800 p-1.5 shadow-xl`}>
           <input autoFocus value={q} onChange={(e) => { setQ(e.target.value); setSel(0); }} onKeyDown={keys}
             aria-label={t("login.country")} placeholder={t("login.countrySearch")} className={className} />
           <ul ref={list} role="listbox" className="mt-1 max-h-60 overflow-y-auto">
