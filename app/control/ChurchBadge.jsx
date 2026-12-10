@@ -16,7 +16,7 @@ export default function ChurchBadge({ church, logo }) {
         <span className="truncate">{church.name}</span>
         {church.city && <span className="max-w-[40%] shrink-0 truncate whitespace-pre">, {church.city}</span>}
       </div>
-      {pays && <img src={flagSrc(pays.code)} alt={country} title={country} className="h-5 w-[27px] shrink-0 rounded-sm" />}
+      {pays && <img src={flagSrc(pays.code)} alt={country} title={country} className="h-3.5 w-[19px] shrink-0 rounded-sm" />}
     </div>
   );
 }
