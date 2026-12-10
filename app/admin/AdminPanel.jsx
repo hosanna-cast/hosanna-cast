@@ -13,7 +13,7 @@ import DisplaySettings from "../control/DisplaySettings";
 import Tuto from "./Tuto";
 import CountrySelect from "../login/CountrySelect";
 import PhoneInput from "./PhoneInput";
-import { findCountry, dialOf, fullPhone } from "@/lib/countries";
+import { findCountry, dialOf, cleanPhone, waDigits } from "@/lib/countries";
 import { DEFAULT_SETTINGS, mergeSettings, resizeLogo, LOGO_MAX, LIMITS } from "@/lib/displaySettings";
 
 const card = "rounded-xl bg-neutral-800/60 border border-neutral-700 p-4";
@@ -30,6 +30,8 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
   const [langSaved, setLangSaved] = useState(false);
   const [country, setCountry] = useState(defaultCountry);
   const [countrySaved, setCountrySaved] = useState(false);
+  const churchDial = dialOf(findCountry(country)?.code);              // indicatif du pays de l'église
+  const phonePrefix = churchDial ? `+${churchDial} ` : "+";           // valeur de départ des champs téléphone
   const [members, setMembers] = useState(null);
   const [msg, setMsg] = useState(null);
   const [section, setSection] = useState("profils");     // section affichée à droite : "profils" | "fond" | "affichage" | "langue"
@@ -168,7 +170,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
   };
 
   // création directe d'un profil (email + mot de passe provisoire)
-  const EMPTY = { first: "", last: "", email: "", role: "standard", channel: "" };
+  const EMPTY = { first: "", last: "", email: "", phone: "", role: "standard", channel: "" };
   const [form, setForm] = useState(null);             // null = formulaire fermé
   const [creating, setCreating] = useState(false);
   const [made, setMade] = useState(null);             // résultat de l’invitation { email, channel, text, error }
@@ -176,9 +178,10 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
   const createMember = async (e) => {
     e.preventDefault(); setMsg(null); setCreating(true);
     try {
-      const res = await fetch("/api/admin/create-member", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, locale: churchLocale }) });
+      const res = await fetch("/api/admin/create-member", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, phone: cleanPhone(form.phone, churchDial), locale: churchLocale }) });
       const out = await res.json().catch(() => ({}));
       if (!res.ok) { setMsg(out.error || t("admin.createFail")); return; }
+      resetWa(cleanPhone(form.phone, churchDial));   // WhatsApp : on reprend le numéro saisi
       setMade({ email: form.email, ...out.sent });
       setForm(null);
       await load();
@@ -193,11 +196,9 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
   useEffect(() => { load(); }, [load]);
 
   const [waNum, setWaNum] = useState("");
-  // indicatif : par défaut celui du pays de l'église (null = suivre ce pays), modifiable pour un envoi
-  const [waCc, setWaCc] = useState(null);
-  const waCountry = waCc ?? (findCountry(country)?.fr || "");
-  const resetWa = () => { setWaNum(""); setWaCc(null); };
-  const waUrl = (text) => `https://wa.me/${fullPhone(dialOf(findCountry(waCountry)?.code), waNum)}?text=${encodeURIComponent(text)}`;   // sans numéro : choix du contact dans WhatsApp
+  // numéro WhatsApp : celui enregistré dans le profil, sinon l'indicatif du pays de l'église (modifiable dans le champ)
+  const resetWa = (phone) => setWaNum(phone || phonePrefix);
+  const waUrl = (text) => `https://wa.me/${waDigits(waNum, churchDial)}?text=${encodeURIComponent(text)}`;   // sans numéro : choix du contact dans WhatsApp
 
   // modifier / supprimer un profil (API serveur : le compte lui-même est modifié ou supprimé)
   const [editId, setEditId] = useState(null);
@@ -210,12 +211,12 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
     if (!res.ok) throw new Error(out.error || t("admin.actionFail"));
     return out;
   };
-  const startEdit = (u) => { setMsg(null); setMade(null); setEditId(u.user_id); setEdit({ first: u.first_name || "", last: u.last_name || "", email: u.email || "", role: u.role }); };
+  const startEdit = (u) => { setMsg(null); setMade(null); setEditId(u.user_id); setEdit({ first: u.first_name || "", last: u.last_name || "", email: u.email || "", phone: u.phone || phonePrefix, role: u.role }); };
   const [viewId, setViewId] = useState(null);         // 🔍 fiche ouverte
   const [resetId, setResetId] = useState(null);       // 🔑 choix e-mail / WhatsApp
   const fullName = (u) => [u.first_name, u.last_name].filter(Boolean).join(" ") || "—";
   const sendReset = async (u, channel) => {
-    setMsg(null); setMade(null); resetWa(); setSaving(true);
+    setMsg(null); setMade(null); resetWa(u.phone); setSaving(true);
     try {
       const out = await api("POST", { userId: u.user_id, channel, locale: churchLocale, reset: true });
       setMade({ email: u.email, reset: true, ...out.sent });
@@ -224,7 +225,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
     finally { setSaving(false); }
   };
   const resend = async (channel) => {
-    setMsg(null); resetWa(); setSaving(true);
+    setMsg(null); resetWa(cleanPhone(edit.phone, churchDial)); setSaving(true);
     try {
       const out = await api("POST", { userId: editId, channel, locale: churchLocale });
       setMade({ email: edit.email, ...out.sent });
@@ -235,7 +236,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
   const saveEdit = async (e) => {
     e.preventDefault(); setMsg(null); setSaving(true);
     try {
-      await api("PATCH", { userId: editId, ...edit });
+      await api("PATCH", { userId: editId, ...edit, phone: cleanPhone(edit.phone, churchDial) });
       setEditId(null); setEdit(null);
       await load();
     } catch (err) { setMsg(err.message); }
@@ -283,7 +284,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
         <div className="mt-5 pt-4 border-t border-neutral-700">
           <div className="flex items-center justify-between gap-3 mb-3">
             <h3 className="font-medium">{t("admin.team")}</h3>
-            {!form && <button onClick={() => { setMade(null); resetWa(); setForm({ ...EMPTY }); }} className="rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-medium text-sm px-3.5 py-1.5 active:scale-95 transition duration-100">{t("admin.addMember")}</button>}
+            {!form && <button onClick={() => { setMade(null); resetWa(); setForm({ ...EMPTY, phone: phonePrefix }); }} className="rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-medium text-sm px-3.5 py-1.5 active:scale-95 transition duration-100">{t("admin.addMember")}</button>}
           </div>
 
           {made && (
@@ -294,7 +295,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
               <p className="text-neutral-300">{made.email}</p>
               {made.text && (
                 <div className="mt-3 space-y-2">
-                  <PhoneInput cc={waCountry} onCc={setWaCc} num={waNum} onNum={setWaNum} placeholder={t("admin.waPlaceholder")} className={field} />
+                  <PhoneInput value={waNum} onChange={setWaNum} placeholder={t("admin.waPlaceholder")} />
                   <a href={waUrl(made.text)} target="_blank" rel="noopener noreferrer" className="inline-block rounded-lg bg-green-600 hover:bg-green-500 text-white font-medium px-3.5 py-2">{t("admin.waSend")}</a>
                   <p className="text-xs text-neutral-500">{t("admin.waHint")}</p>
                 </div>
@@ -310,6 +311,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
                 <input placeholder={t("admin.last")} value={form.last} onChange={setF("last")} className={field} />
               </div>
               <input required type="email" placeholder={t("admin.email")} value={form.email} onChange={setF("email")} className={field} />
+              <PhoneInput value={form.phone} onChange={(v) => setForm((f) => ({ ...f, phone: v }))} placeholder={t("admin.phone")} />
               <select value={form.role} onChange={setF("role")} className={select + " w-full"}>
                 {ROLE_IDS.map((r) => <option key={r} value={r}>{roleLabel(t, r)} : {roleDesc(t, r)}</option>)}
               </select>
@@ -340,6 +342,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
                       <input placeholder={t("admin.last")} value={edit.last} onChange={setE("last")} className={field} />
                     </div>
                     <input required type="email" placeholder={t("admin.email")} value={edit.email} onChange={setE("email")} className={field} />
+                    <PhoneInput value={edit.phone} onChange={(v) => setEdit((x) => ({ ...x, phone: v }))} placeholder={t("admin.phone")} />
                     <select value={edit.role} onChange={setE("role")} className={select + " w-full"}>
                       {ROLE_IDS.map((r) => <option key={r} value={r}>{roleLabel(t, r)} : {roleDesc(t, r)}</option>)}
                     </select>
@@ -372,6 +375,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
                   <tr><td colSpan={4} className="px-3 py-3 bg-neutral-800 space-y-1">
                     <p className="font-medium">{fullName(u)}</p>
                     <p className="text-neutral-300">{u.email}</p>
+                    <p className="text-neutral-300">{u.phone ? <a href={`tel:${u.phone.replace(/[^\d+]/g, "")}`} className="hover:text-white">📞 {u.phone}</a> : <span className="text-neutral-500">📞 {t("admin.noPhone")}</span>}</p>
                     {ROLE_IDS.includes(u.role) && <p className="text-neutral-400"><b className="text-amber-300">{roleLabel(t, u.role)}</b> : {roleDesc(t, u.role)}</p>}
                   </td></tr>
                 )}

@@ -7,6 +7,8 @@ import { randomBytes } from "crypto";
 import { deliver } from "@/lib/welcomeMessage";
 
 const fail = (error, status = 400) => NextResponse.json({ error }, { status });
+// téléphone : « +230 5712 3456 » (indicatif compris), vide = aucun
+const cleanTel = (v) => { const s = String(v || "").replace(/[^\d+\s().-]/g, "").trim().slice(0, 30); return s.replace(/\D/g, "").length >= 4 ? s : null; };
 
 // L'administrateur crée directement le compte d'un membre (email + mot de passe provisoire + profil)
 export async function POST(req) {
@@ -47,6 +49,9 @@ export async function POST(req) {
 
   const { data: upd } = await admin.from("profiles").update({ first_name: first, last_name: last }).eq("user_id", uid).select("user_id");
   if (!upd?.length) await admin.from("profiles").insert({ user_id: uid, first_name: first, last_name: last });
+  // à part : si la colonne « phone » n'existe pas encore (supabase/phone.sql), le reste est quand même enregistré
+  const phone = cleanTel(b.phone);
+  if (phone) await admin.from("profiles").update({ phone }).eq("user_id", uid);
 
   const { data: ch } = await supabase.from("churches").select("name").eq("id", m.church_id).maybeSingle();
   const sent = await deliver(req, { userId: uid, channel, locale: b.locale, role, email, name: [first, last].filter(Boolean).join(" "), church: ch?.name || "" });

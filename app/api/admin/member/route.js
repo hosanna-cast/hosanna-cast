@@ -6,6 +6,8 @@ import { getT } from "@/lib/i18n/server";
 import { deliver } from "@/lib/welcomeMessage";
 
 const fail = (error, status = 400) => NextResponse.json({ error }, { status });
+// téléphone : « +230 5712 3456 » (indicatif compris), vide = aucun
+const cleanTel = (v) => { const s = String(v || "").replace(/[^\d+\s().-]/g, "").trim().slice(0, 30); return s.replace(/\D/g, "").length >= 4 ? s : null; };
 
 // Vérifie que l'appelant est administrateur et retrouve la personne visée (de la même église)
 async function guard(target, t) {
@@ -62,6 +64,10 @@ export async function PATCH(req) {
   if (e1) return fail(e1.message, 500);
   const { data: upd } = await admin.from("profiles").update({ first_name: first, last_name: last }).eq("user_id", b.userId).select("user_id");
   if (!upd?.length) await admin.from("profiles").insert({ user_id: b.userId, first_name: first, last_name: last });
+  if ("phone" in b) {
+    const { error: e3 } = await admin.from("profiles").update({ phone: cleanTel(b.phone) }).eq("user_id", b.userId);
+    if (e3) return fail(/phone/i.test(e3.message) ? t("api.phoneColumnMissing") : e3.message, 500);
+  }
 
   return NextResponse.json({ ok: true });
 }
