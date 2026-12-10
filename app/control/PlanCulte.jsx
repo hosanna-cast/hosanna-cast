@@ -126,7 +126,7 @@ export function PlanList({ plan, titleOf, activeItemId, canProject, readOnly, mi
   };
 
   return (
-    <section className="rounded-xl border border-neutral-700 bg-neutral-900 p-3 sm:p-4">
+    <section className="rounded-xl border border-neutral-700 bg-neutral-950/30 p-3 sm:p-4">
       {!plan.ready && <p className="text-sm text-neutral-500">{tr("pc.loading")}</p>}
       {plan.ready && plan.error && !plans.length && (
         <p className="mb-2 rounded-lg bg-red-500/10 text-red-300 text-xs px-2.5 py-2 leading-5">{tr("pc.unavailable", { err: plan.error })}</p>

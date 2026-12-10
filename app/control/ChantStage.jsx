@@ -90,7 +90,7 @@ export default function ChantStage({ item, bible, refOf, textOf, isLiveVerse, li
 
   if (mode === "all") {
     return (
-      <div className="rounded-xl bg-neutral-800/60 border border-neutral-700 p-4 space-y-2">
+      <div className="rounded-xl bg-neutral-950/30 border border-neutral-700 p-4 space-y-2">
         <div className="text-sm font-medium text-amber-400">{tr("cs.editAll")}</div>
         <input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder={tr("cs.titlePh")} className={field} />
         <input value={f.person} onChange={(e) => setF({ ...f, person: e.target.value })} placeholder={tr("cs.authorPh")} className={field} />
@@ -107,7 +107,7 @@ export default function ChantStage({ item, bible, refOf, textOf, isLiveVerse, li
 
   if (mode === "cut") {
     return (
-      <div className="rounded-xl bg-neutral-800/60 border border-neutral-700 p-4">
+      <div className="rounded-xl bg-neutral-950/30 border border-neutral-700 p-4">
         <div className="flex items-center justify-between gap-3 mb-1">
           <div className="text-sm font-medium text-amber-400">{tr("cs.cutTitle")}</div>
           <div className="flex gap-2">

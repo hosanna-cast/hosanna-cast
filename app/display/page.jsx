@@ -74,6 +74,8 @@ export default function Display() {
     const token = qs.get("k");
     setDebug(qs.get("debug") === "1");
     setEmbedded(window.top !== window.self);
+    // l'écran de projection garde son fond d'origine : pas de dégradé bleu/turquoise de la plateforme
+    document.body.style.backgroundImage = "none";
     if (qs.get("transparent") === "1") {
       setTransparent(true);
       document.documentElement.style.background = "transparent";

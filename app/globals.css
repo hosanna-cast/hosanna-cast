@@ -8,7 +8,19 @@
   font-display: swap;
 }
 
-html, body { margin: 0; background: #171717; }
+html, body { margin: 0; background-color: #171717; }
+
+/* fond de toute la plateforme : « Bleu et turquoise » — halo bleu en bas à gauche, halo turquoise en bas à droite, sur fond sombre.
+   Fixé à la fenêtre : il reste en place quand on fait défiler. Les panneaux sont translucides, la lueur transparaît à travers. */
+body {
+  min-height: 100vh;
+  background-color: #141414;
+  background-image:
+    radial-gradient(ellipse 60% 85% at 0% 100%, rgba(37, 99, 235, 0.95) 0%, rgba(37, 99, 235, 0.45) 38%, transparent 78%),
+    radial-gradient(ellipse 60% 85% at 100% 100%, rgba(20, 184, 166, 0.90) 0%, rgba(20, 184, 166, 0.42) 38%, transparent 78%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
 
 /* barres de défilement discrètes (sinon la Bible de gauche affiche une barre blanche) */
 * { scrollbar-width: thin; scrollbar-color: #525252 transparent; }

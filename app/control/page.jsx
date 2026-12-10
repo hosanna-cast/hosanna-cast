@@ -908,7 +908,7 @@ export default function Control() {
     : { c: "bg-neutral-500", t: tr("scr.none"), tip: tr("scr.noneTip") };
 
   return (
-    <main className={`relative isolate min-h-screen bg-neutral-900 text-white p-3 sm:p-6 2xl:px-10 ${typing ? "pb-[55vh] lg:pb-6" : ""}`}>
+    <main className={`relative isolate min-h-screen text-white p-3 sm:p-6 2xl:px-10 ${typing ? "pb-[55vh] lg:pb-6" : ""}`}>
       {/* barre du haut */}
       {/* ordinateur : 2 colonnes, l'église est alignée à gauche avec les boutons (« Aide ») ; téléphone : tout s'empile */}
       <header className="relative mb-5 sm:mb-8 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
@@ -984,7 +984,7 @@ export default function Control() {
             </p>
           )}
 
-          <div ref={panel} className={`${showWeb ? "hidden " : ""}relative bg-neutral-800/60 border border-neutral-700 rounded-xl p-2 sm:p-3 max-h-[55vh] lg:max-h-[calc(100vh-7.5rem)] overflow-y-auto`}>
+          <div ref={panel} className={`${showWeb ? "hidden " : ""}relative bg-neutral-950/30 border border-neutral-700 rounded-xl p-2 sm:p-3 max-h-[55vh] lg:max-h-[calc(100vh-7.5rem)] overflow-y-auto`}>
             {tab === "plan" ? (
               <PlanAdd
                 plan={plan}
@@ -1332,7 +1332,7 @@ export default function Control() {
                     <div className="min-w-0"><p className="mb-1 text-[11px] text-neutral-500">{tr("pg.version1")}</p><VersionSelect versions={versions} value={version} onChange={setVersion} loading={loading} /></div>
                     <div className="min-w-0"><p className="mb-1 text-[11px] text-neutral-500">{tr("pg.version2")}</p><VersionSelect versions={versions} value={version2} onChange={setVersion2} /></div>
                   </div>
-                  <div className="rounded-lg border border-neutral-700 bg-neutral-800/60 p-2.5 text-sm leading-snug max-h-64 overflow-y-auto">
+                  <div className="rounded-lg border border-neutral-700 bg-neutral-950/30 p-2.5 text-sm leading-snug max-h-64 overflow-y-auto">
                     {bothTarget && bible?.[bothTarget.b]?.[bothTarget.c] ? (
                       <>
                         <p className="text-xs font-medium text-neutral-300 mb-1.5">{refOf(bothTarget)}</p>

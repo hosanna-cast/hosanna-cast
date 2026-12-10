@@ -16,7 +16,7 @@ import PhoneInput from "./PhoneInput";
 import { findCountry, dialOf, cleanPhone, waDigits } from "@/lib/countries";
 import { DEFAULT_SETTINGS, mergeSettings, resizeLogo, LOGO_MAX, LIMITS } from "@/lib/displaySettings";
 
-const card = "rounded-xl bg-neutral-800/60 border border-neutral-700 p-4";
+const card = "rounded-xl bg-neutral-950/30 border border-neutral-700 p-4";
 const field = "rounded-lg bg-neutral-900 border border-neutral-600 px-3 py-2 text-sm outline-none focus:border-amber-400 w-full";
 const select = "rounded-lg bg-neutral-800 border border-neutral-600 px-2 py-1.5 text-sm outline-none focus:border-amber-400";
 
@@ -253,7 +253,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
   };
 
   return (
-    <main className="min-h-screen bg-neutral-900 text-white p-4 sm:p-8">
+    <main className="min-h-screen text-white p-4 sm:p-8">
       <div className="max-w-5xl mx-auto space-y-5">
         <header className="flex items-center justify-between gap-3">
           <div>
@@ -267,7 +267,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
 
         <div className="grid gap-4 md:grid-cols-[200px_minmax(0,1fr)] items-start">
           {/* menu : titres à gauche (onglets en haut sur téléphone) */}
-          <nav className="flex flex-wrap md:flex-col gap-1 rounded-xl bg-neutral-800/60 border border-neutral-700 p-2">
+          <nav className="flex flex-wrap md:flex-col gap-1 rounded-xl bg-neutral-950/30 border border-neutral-700 p-2">
             {[["profils", t("admin.nav.profils")], ["fond", t("admin.nav.fond")], ["affichage", t("admin.nav.affichage")], ["eglise", t("admin.nav.eglise")], ["tuto", t("admin.nav.tuto")]].map(([k, l]) => (
               <button key={k} onClick={() => setSection(k)}
                 className={`flex-1 md:flex-none text-left px-3 py-2 rounded-lg text-sm transition duration-100 active:scale-95 ${section === k ? "bg-amber-400 text-white font-medium" : "text-neutral-300 hover:bg-neutral-700"}`}>{l}</button>

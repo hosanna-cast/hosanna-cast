@@ -23,7 +23,7 @@ export default function Onboarding() {
   };
 
   return (
-    <main className="min-h-screen bg-neutral-900 text-white flex items-center justify-center p-6">
+    <main className="min-h-screen text-white flex items-center justify-center p-6">
       <LangSwitch className="absolute top-4 right-4" />
       <form onSubmit={submit} className="w-full max-w-sm space-y-3">
         <h1 className="text-xl font-semibold">{t("onb.title")}</h1>

@@ -21,7 +21,7 @@ export default function AnnonceStage({ item, live, blank, canProject, onCmd, sta
   const st = live && !blank ? STATUS[status] : null;
 
   return (
-    <div className="rounded-xl border border-neutral-700 bg-neutral-800/60 p-2.5 sm:p-3">
+    <div className="rounded-xl border border-neutral-700 bg-neutral-950/30 p-2.5 sm:p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="min-w-0 truncate text-sm font-medium">🎬 {item.name}</span>
         <span className={`shrink-0 text-xs ${blank ? "text-neutral-400" : live ? "text-green-400" : "text-neutral-500"}`}>

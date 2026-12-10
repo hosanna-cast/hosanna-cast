@@ -38,7 +38,7 @@ function Activate() {
   };
 
   return (
-    <main className="min-h-screen bg-neutral-900 text-white flex flex-col items-center justify-center p-6">
+    <main className="min-h-screen text-white flex flex-col items-center justify-center p-6">
       <LangSwitch className="absolute top-4 right-4" />
       <img src="/logo-96.png" alt="" className="h-14 w-14 mb-4" />
       <form onSubmit={submit} className="w-full max-w-sm space-y-3">

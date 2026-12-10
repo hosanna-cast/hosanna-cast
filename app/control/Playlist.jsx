@@ -23,7 +23,7 @@ export default function Playlist({ items, activeId, canProject, lib, onPlay, onN
   const small = "rounded-md bg-neutral-800 hover:bg-neutral-700 px-2 py-1 text-xs transition duration-100 active:scale-95 disabled:opacity-30 disabled:pointer-events-none";
 
   return (
-    <section className="mt-3 lg:mt-4 rounded-xl border border-neutral-700 bg-neutral-900">
+    <section className="mt-3 lg:mt-4 rounded-xl border border-neutral-700 bg-neutral-950/30">
       <button onClick={() => setOpen((o) => !o)} className="w-full flex items-center justify-between px-3 py-2 text-left">
         <span className="text-sm font-medium">Playlist du culte <span className="text-neutral-500 font-normal">· {items.length}</span></span>
         <span className="text-neutral-400 text-xs">{open ? "▲" : "▼"}</span>

@@ -22,7 +22,7 @@ export default function OverlayVerse({ bible, refOf, textOf, overlay, onPick, on
   const pick = (r) => { onPick(r); setQ(""); };
 
   return (
-    <div className="mt-2 lg:mt-3 rounded-lg border border-neutral-700 bg-neutral-800/60 p-2 space-y-1.5">
+    <div className="mt-2 lg:mt-3 rounded-lg border border-neutral-700 bg-neutral-950/30 p-2 space-y-1.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-amber-300">{tr("ov.title")}</span>
         {overlay && (

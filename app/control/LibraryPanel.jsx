@@ -369,7 +369,7 @@ export default function LibraryPanel({ kind, items, ready, onAdd, onRemove, onUp
         </>)}
       </div>
     );
-    if (big) return (<>{renderList()}{createPortal(<div className="rounded-xl border border-neutral-700 bg-neutral-800/60 p-3">{view}</div>, stage)}</>);
+    if (big) return (<>{renderList()}{createPortal(<div className="rounded-xl border border-neutral-700 bg-neutral-950/30 p-3">{view}</div>, stage)}</>);
     return view;
   }
 

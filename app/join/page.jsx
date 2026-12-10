@@ -39,7 +39,7 @@ function Join() {
   };
 
   return (
-    <main className="min-h-screen bg-neutral-900 text-white flex flex-col items-center justify-center p-6">
+    <main className="min-h-screen text-white flex flex-col items-center justify-center p-6">
       <LangSwitch className="absolute top-4 right-4" />
       <a href="/" className="flex items-center gap-3 mb-8">
         <img src="/logo-96.png" alt="" className="h-12 w-12" />
