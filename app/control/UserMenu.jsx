@@ -40,7 +40,7 @@ export default function UserMenu({ church, copied, onCopy, copiedObs, onCopyObs,
   const initial = shortName.charAt(0).toUpperCase();
 
   return (
-    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+    <div className="ml-auto lg:ml-0 flex items-center gap-2 sm:gap-3 shrink-0">
       <div ref={box} className="relative">
         <button onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open}
           className="inline-flex items-center gap-2 rounded-full bg-neutral-800 border border-neutral-600 hover:border-neutral-500 pl-1 pr-2 sm:pr-3 py-1 text-sm transition duration-100 active:scale-95">
