@@ -12,6 +12,8 @@ import { THEME_BG, THEMES, DEFAULT_THEME, sameBg } from "@/lib/verseThemes";
 import DisplaySettings from "../control/DisplaySettings";
 import Tuto from "./Tuto";
 import CountrySelect from "../login/CountrySelect";
+import PhoneInput from "./PhoneInput";
+import { findCountry, dialOf, fullPhone } from "@/lib/countries";
 import { DEFAULT_SETTINGS, mergeSettings, resizeLogo, LOGO_MAX, LIMITS } from "@/lib/displaySettings";
 
 const card = "rounded-xl bg-neutral-800/60 border border-neutral-700 p-4";
@@ -191,7 +193,11 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
   useEffect(() => { load(); }, [load]);
 
   const [waNum, setWaNum] = useState("");
-  const waUrl = (text) => `https://wa.me/${waNum.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;   // sans numéro : choix du contact dans WhatsApp
+  // indicatif : par défaut celui du pays de l'église (null = suivre ce pays), modifiable pour un envoi
+  const [waCc, setWaCc] = useState(null);
+  const waCountry = waCc ?? (findCountry(country)?.fr || "");
+  const resetWa = () => { setWaNum(""); setWaCc(null); };
+  const waUrl = (text) => `https://wa.me/${fullPhone(dialOf(findCountry(waCountry)?.code), waNum)}?text=${encodeURIComponent(text)}`;   // sans numéro : choix du contact dans WhatsApp
 
   // modifier / supprimer un profil (API serveur : le compte lui-même est modifié ou supprimé)
   const [editId, setEditId] = useState(null);
@@ -205,11 +211,11 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
     return out;
   };
   const startEdit = (u) => { setMsg(null); setMade(null); setEditId(u.user_id); setEdit({ first: u.first_name || "", last: u.last_name || "", email: u.email || "", role: u.role }); };
-  const [viewId, setViewId] = useState(null);         // 👁️ fiche ouverte
+  const [viewId, setViewId] = useState(null);         // 🔍 fiche ouverte
   const [resetId, setResetId] = useState(null);       // 🔑 choix e-mail / WhatsApp
   const fullName = (u) => [u.first_name, u.last_name].filter(Boolean).join(" ") || "—";
   const sendReset = async (u, channel) => {
-    setMsg(null); setMade(null); setWaNum(""); setSaving(true);
+    setMsg(null); setMade(null); resetWa(); setSaving(true);
     try {
       const out = await api("POST", { userId: u.user_id, channel, locale: churchLocale, reset: true });
       setMade({ email: u.email, reset: true, ...out.sent });
@@ -218,7 +224,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
     finally { setSaving(false); }
   };
   const resend = async (channel) => {
-    setMsg(null); setSaving(true);
+    setMsg(null); resetWa(); setSaving(true);
     try {
       const out = await api("POST", { userId: editId, channel, locale: churchLocale });
       setMade({ email: edit.email, ...out.sent });
@@ -277,7 +283,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
         <div className="mt-5 pt-4 border-t border-neutral-700">
           <div className="flex items-center justify-between gap-3 mb-3">
             <h3 className="font-medium">{t("admin.team")}</h3>
-            {!form && <button onClick={() => { setMade(null); setWaNum(""); setForm({ ...EMPTY }); }} className="rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-medium text-sm px-3.5 py-1.5 active:scale-95 transition duration-100">{t("admin.addMember")}</button>}
+            {!form && <button onClick={() => { setMade(null); resetWa(); setForm({ ...EMPTY }); }} className="rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-medium text-sm px-3.5 py-1.5 active:scale-95 transition duration-100">{t("admin.addMember")}</button>}
           </div>
 
           {made && (
@@ -288,7 +294,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
               <p className="text-neutral-300">{made.email}</p>
               {made.text && (
                 <div className="mt-3 space-y-2">
-                  <input value={waNum} onChange={(e) => setWaNum(e.target.value)} inputMode="tel" placeholder={t("admin.waPlaceholder")} className={field + " w-full"} />
+                  <PhoneInput cc={waCountry} onCc={setWaCc} num={waNum} onNum={setWaNum} placeholder={t("admin.waPlaceholder")} className={field} />
                   <a href={waUrl(made.text)} target="_blank" rel="noopener noreferrer" className="inline-block rounded-lg bg-green-600 hover:bg-green-500 text-white font-medium px-3.5 py-2">{t("admin.waSend")}</a>
                   <p className="text-xs text-neutral-500">{t("admin.waHint")}</p>
                 </div>
@@ -356,7 +362,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
                   <td className="px-3 py-2 text-neutral-400 break-all">{u.email}</td>
                   <td className="px-3 py-2"><span className="whitespace-nowrap rounded-full bg-neutral-700 px-2.5 py-0.5 text-xs text-amber-300">{ROLE_IDS.includes(u.role) ? roleLabel(t, u.role) : u.role}</span></td>
                   <td className="px-3 py-2 whitespace-nowrap">
-                      <button type="button" onClick={() => { setResetId(null); setViewId(viewId === u.user_id ? null : u.user_id); }} title={t("admin.view")} aria-label={t("admin.view")} className="rounded-md px-2 py-1 text-base hover:bg-neutral-700 disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition">👁️</button>
+                      <button type="button" onClick={() => { setResetId(null); setViewId(viewId === u.user_id ? null : u.user_id); }} title={t("admin.view")} aria-label={t("admin.view")} className="rounded-md px-2 py-1 text-base hover:bg-neutral-700 disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition">🔍</button>
                       <button type="button" onClick={() => { setViewId(null); setResetId(null); startEdit(u); }} title={t("common.edit")} aria-label={t("common.edit")} className="rounded-md px-2 py-1 text-base hover:bg-neutral-700 disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition">✏️</button>
                       <button type="button" onClick={() => { setViewId(null); setResetId(resetId === u.user_id ? null : u.user_id); }} disabled={u.is_me} title={t("admin.reset")} aria-label={t("admin.reset")} className="rounded-md px-2 py-1 text-base hover:bg-neutral-700 disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition">🔑</button>
                       <button type="button" onClick={() => remove(u)} disabled={u.is_me} title={t("common.delete")} aria-label={t("common.delete")} className="rounded-md px-2 py-1 text-base hover:bg-neutral-700 disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition">🗑️</button>
