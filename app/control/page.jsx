@@ -15,6 +15,7 @@ import { openOnSecondScreen, prepareScreens } from "@/lib/secondScreen";
 import { useChurch } from "@/lib/church";
 import UserMenu from "./UserMenu";
 import ChurchBadge from "./ChurchBadge";
+import FlagBackdrop from "./FlagBackdrop";
 import { DEFAULT_SETTINGS, mergeSettings, loadSettings, saveSettings, loadLogo, saveLogo } from "@/lib/displaySettings";
 import { fetchChurchSettings, migrateLegacy, appliedOf, watchChurchSettings, cacheLocally } from "@/lib/churchSettings";
 import { useT, useLocale } from "@/lib/i18n/client";
@@ -907,10 +908,11 @@ export default function Control() {
     : { c: "bg-neutral-500", t: tr("scr.none"), tip: tr("scr.noneTip") };
 
   return (
-    <main className={`min-h-screen bg-neutral-900 text-white p-3 sm:p-6 2xl:px-10 ${typing ? "pb-[55vh] lg:pb-6" : ""}`}>
+    <main className={`relative isolate min-h-screen bg-neutral-900 text-white p-3 sm:p-6 2xl:px-10 ${typing ? "pb-[55vh] lg:pb-6" : ""}`}>
       {/* barre du haut */}
       {/* ordinateur : 2 colonnes, l'église est alignée à gauche avec les boutons (« Aide ») ; téléphone : tout s'empile */}
-      <header className="mb-5 sm:mb-8 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+      <header className="relative mb-5 sm:mb-8 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+        <FlagBackdrop country={church.country} className="-top-3 -right-3 sm:-top-6 sm:-right-6 2xl:-right-10" />
         <a href="/" title={tr("common.home")} className="inline-flex justify-self-start items-center gap-2.5 transition duration-100 active:scale-95 lg:col-start-1 lg:row-start-1">
           <img src="/logo-96.png" alt="" width={40} height={40} className="h-9 w-9 sm:h-10 sm:w-10" />
           <span className="text-xl sm:text-2xl font-semibold leading-none">Hosanna <span className="text-amber-400">Cast</span></span>
