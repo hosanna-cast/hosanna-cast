@@ -106,7 +106,7 @@ export default function Login() {
         <img src="/logo-96.png" alt="" className="h-12 w-12" />
         <span className="text-3xl font-semibold">Hosanna <span className="text-amber-400">Cast</span></span>
       </a>
-      <p className="mt-2 mb-8 text-sm text-neutral-300">Project the Word, simply.</p>
+      <p className="mt-2 mb-8 text-base text-amber-400">Project the Word, simply.</p>
       <form onSubmit={submit} className="w-full max-w-sm space-y-3">
         {forgot && sentTo ? (
           <>
