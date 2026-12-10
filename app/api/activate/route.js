@@ -6,7 +6,8 @@ import { readActivation } from "@/lib/activation";
 const PREVIEW_BOT = /^WhatsApp\/|facebookexternalhit|Facebot|TelegramBot|Twitterbot|Slackbot/i;
 const preview = (origin) => new Response(`<!doctype html><html><head><meta charset="utf-8"><title>Hosanna Cast</title>
 <meta property="og:title" content="Hosanna Cast">
-<meta property="og:image" content="${origin}/og-image.png">
+<meta property="og:description" content="Bible verses, songs and announcements on your church screen, controlled live from any device.">
+<meta property="og:image" content="${origin}/og-image-v2.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 </head><body></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
