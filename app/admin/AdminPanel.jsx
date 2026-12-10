@@ -20,7 +20,7 @@ const select = "rounded-lg bg-neutral-800 border border-neutral-600 px-2 py-1.5 
 
 const SAMPLE_VERSE = { ref: "Jean 3:16", version: "LSG", text: "Car Dieu a tant aimé le monde qu'il a donné son Fils unique, afin que quiconque croit en lui ne périsse point, mais qu'il ait la vie éternelle." };
 
-export default function AdminPanel({ churchName, churchId, token, defaultLocale = "fr", defaultCountry = "" }) {
+export default function AdminPanel({ churchName, churchId, token, defaultLocale = "fr", defaultCountry = "", defaultCity = "" }) {
   const t = useT();
   const locale = useLocale();
   const setLocale = useSetLocale();
@@ -32,6 +32,15 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
   const [msg, setMsg] = useState(null);
   const [section, setSection] = useState("profils");     // section affichée à droite : "profils" | "fond" | "affichage" | "langue"
   const db = () => createClient();
+  const [info, setInfo] = useState({ name: churchName, city: defaultCity });
+  const [savedName, setSavedName] = useState(churchName);
+  const [infoSaved, setInfoSaved] = useState(false);
+  const saveInfo = async (e) => {
+    e.preventDefault(); setMsg(null); setInfoSaved(false);
+    const { error } = await db().rpc("set_church_info", { new_name: info.name, new_city: info.city });
+    if (error) return setMsg(t("admin.saveFail", { msg: error.message }));
+    setSavedName(info.name.trim()); setInfoSaved(true); setTimeout(() => setInfoSaved(false), 2000);
+  };
   const changeCountry = async (v) => {
     const before = country;
     setMsg(null); setCountry(v); setCountrySaved(false);
@@ -240,7 +249,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
         <header className="flex items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold">{t("admin.title")}</h1>
-            <p className="text-sm text-neutral-400">{churchName}</p>
+            <p className="text-sm text-neutral-400">{savedName}</p>
           </div>
           <a href="/control" className="rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-medium text-sm px-3.5 py-1.5">{t("admin.back")}</a>
         </header>
@@ -250,7 +259,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
         <div className="grid gap-4 md:grid-cols-[200px_minmax(0,1fr)] items-start">
           {/* menu : titres à gauche (onglets en haut sur téléphone) */}
           <nav className="flex flex-wrap md:flex-col gap-1 rounded-xl bg-neutral-800/60 border border-neutral-700 p-2">
-            {[["profils", t("admin.nav.profils")], ["fond", t("admin.nav.fond")], ["affichage", t("admin.nav.affichage")], ["langue", t("admin.nav.langue")], ["pays", t("admin.nav.pays")], ["tuto", t("admin.nav.tuto")]].map(([k, l]) => (
+            {[["profils", t("admin.nav.profils")], ["fond", t("admin.nav.fond")], ["affichage", t("admin.nav.affichage")], ["eglise", t("admin.nav.eglise")], ["tuto", t("admin.nav.tuto")]].map(([k, l]) => (
               <button key={k} onClick={() => setSection(k)}
                 className={`flex-1 md:flex-none text-left px-3 py-2 rounded-lg text-sm transition duration-100 active:scale-95 ${section === k ? "bg-amber-400 text-white font-medium" : "text-neutral-300 hover:bg-neutral-700"}`}>{l}</button>
             ))}
@@ -454,9 +463,20 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
 
           {section === "tuto" && <Tuto card={card} />}
 
-          {section === "pays" && (
+          {section === "eglise" && (
         <section className={card}>
-          <h2 className="font-medium mb-1">{t("admin.country.title")}</h2>
+          <h2 className="font-medium mb-3">{t("admin.church.title")}</h2>
+          <form onSubmit={saveInfo} className="mb-4 max-w-sm space-y-2 border-b border-neutral-700 pb-4">
+            <label className="block text-sm">{t("admin.church.name")}
+              <input required maxLength={120} value={info.name} onChange={(e) => setInfo({ ...info, name: e.target.value })} className={field + " mt-1"} />
+            </label>
+            <label className="block text-sm">{t("admin.church.city")}
+              <input required maxLength={80} value={info.city} onChange={(e) => setInfo({ ...info, city: e.target.value })} className={field + " mt-1"} />
+            </label>
+            <button className="rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-medium text-sm px-4 py-2">{t("common.save")}</button>
+            {infoSaved && <span className="ml-3 text-xs text-green-400">{t("admin.lang.saved")}</span>}
+          </form>
+          <h3 className="text-sm font-medium mb-1">{t("admin.country.title")}</h3>
           <p className="text-sm text-neutral-400 mb-3">{t("admin.country.desc")}</p>
           <div className="grid max-w-sm">
             <CountrySelect value={country} onChange={changeCountry} className={field} panelClass="left-0 w-full" />
@@ -465,8 +485,8 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
         </section>
           )}
 
-          {section === "langue" && (
-        <section className={card}>
+          {section === "eglise" && (
+        <section className={card + " mt-4"}>
           <h2 className="font-medium mb-3">{t("admin.lang.title")}</h2>
           <div className="space-y-5">
             <div>

@@ -18,5 +18,5 @@ export default async function AdminPage() {
   const { data: cs } = await supabase.from("church_settings").select("default_locale").eq("church_id", m.churches.id).maybeSingle();
   // pays : requête à part avec « * » (même principe que la console)
   const { data: place } = await supabase.from("churches").select("*").eq("id", m.churches.id).maybeSingle();
-  return <AdminPanel defaultCountry={place?.country || ""} churchName={m.churches.name} churchId={m.churches.id} token={m.churches.screen_token} defaultLocale={cs?.default_locale || "fr"} />;
+  return <AdminPanel defaultCountry={place?.country || ""} defaultCity={place?.city || ""} churchName={m.churches.name} churchId={m.churches.id} token={m.churches.screen_token} defaultLocale={cs?.default_locale || "fr"} />;
 }
