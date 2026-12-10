@@ -202,7 +202,10 @@ export default function Control() {
   // donc tout le monde voit la même chose à l'écran et ← → repartent du bon endroit.
   // On ne déplace PAS la lecture de l'autre (sa Bible reste où il la consulte).
   useEffect(() => {
-    const me = { id: uuid(), name: church.firstName || church.email.split("@")[0], device: window.matchMedia("(min-width: 1024px)").matches ? "desktop" : "mobile", role: church.role, uid: church.userId };
+    // identifiant stable pour cet onglet (survit au refresh) : sinon l'ancienne connexion apparaît quelques secondes comme un « autre opérateur »
+    let tabId = null;
+    try { tabId = sessionStorage.getItem("hc.tabId"); if (!tabId) { tabId = uuid(); sessionStorage.setItem("hc.tabId", tabId); } } catch { tabId = uuid(); }
+    const me = { id: tabId, name: church.firstName || church.email.split("@")[0], device: window.matchMedia("(min-width: 1024px)").matches ? "desktop" : "mobile", role: church.role, uid: church.userId };
     mine.current = me;
     const applyState = (m) => {
       synced.current = true;
