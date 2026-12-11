@@ -294,7 +294,7 @@ export default function Control() {
         if (list.some((s) => !knownScreens.has(s.id))) sendSnapshot();   // un écran arrive ou revient : on lui donne l'état complet
         knownScreens = new Set(list.map((s) => s.id));
       },
-      onPeers: (list) => setPeers(list.filter((p) => p.id !== me.id).filter((p, i, a) => a.findIndex((x) => x.id === p.id) === i)),
+      onPeers: (list) => setPeers(list.filter((p) => p.id !== me.id && !(me.uid && p.uid === me.uid)).filter((p, i, a) => a.findIndex((x) => x.id === p.id) === i)),
       onReady: () => { setTimeout(() => { synced.current = true; }, 1500);   // personne n'a répondu : on est seul, on connaît l'état
         ch.current?.postMessage({ type: "sync?" }); createClient().rpc("get_helpers").then(({ data }) => setHelperIds(data || [])); },
     });
