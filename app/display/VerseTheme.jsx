@@ -1,8 +1,11 @@
 // Habillage « Scène » des versets bibliques à l'écran de projection :
 // fond en dégradé (5 ambiances, voir lib/verseThemes.js) avec un voile diagonal, panneau à gauche
 // (référence, version, bande blanche et logo en bas), verset à droite.
+import { Lora } from "next/font/google";
 import ONLINE from "@/config/online-versions.json";
 import { themeOf } from "@/lib/verseThemes";
+
+const lora = Lora({ subsets: ["latin", "latin-ext"], weight: "500", style: "italic" });   // « (LSG) Louis Segond »
 
 // nom complet de la version sous la référence (les versions locales n'ont pas de nom dans l'écran)
 const LOCAL = { LSG: "Louis Segond", OST: "Ostervald", DBY: "Darby", KJV: "King James" };
@@ -55,7 +58,7 @@ export function VerseBackdrop({ theme, wallpaper = true }) {
   );
 }
 
-// référence alignée à gauche dans le panneau (sans fond), puis « (LSG) » et le nom de la version
+// référence alignée à gauche dans le panneau (sans fond), puis « (LSG) » et le nom de la version sur la même ligne
 export function VerseRef({ theme, refText, version, pg, font }) {
   const t = themeOf(theme);
   const name = versionName(version);
@@ -66,8 +69,12 @@ export function VerseRef({ theme, refText, version, pg, font }) {
       <div style={{ fontSize: `min(5.2cqh, 4.4cqw, ${(29 / (longest * 0.88)).toFixed(2)}cqw)`, fontWeight: 800, letterSpacing: ".1em", lineHeight: 1.15, color: t.acc, textTransform: "uppercase", textShadow: "0 0.3cqh 1.2cqh rgba(0,0,0,.5)" }}>
         {refText}{pg}
       </div>
-      {version ? <div style={{ marginTop: "2.6cqh", fontSize: "min(3.6cqh, 3.8cqw)", fontWeight: 600, lineHeight: 1.2, color: "rgba(255,255,255,.92)" }}>({version})</div> : null}
-      {name ? <div style={{ margin: "1.4cqh 0 0", maxWidth: "max(11cqw, 100px)", fontSize: "min(2.4cqh, 2.8cqw)", fontWeight: 700, letterSpacing: ".22em", lineHeight: 1.35, color: "rgba(255,255,255,.62)", textTransform: "uppercase" }}>{name}</div> : null}
+      {/* « (LSG) Louis Segond » : une ligne, même police et même couleur (passe à la ligne si l'écran est étroit) */}
+      {version ? (
+        <div style={{ marginTop: "2.6cqh", fontFamily: lora.style.fontFamily, fontStyle: "italic", fontSize: "min(3.6cqh, 3.8cqw)", fontWeight: 500, lineHeight: 1.3, color: "rgba(255,255,255,.92)" }}>
+          ({version}){name ? ` ${name}` : ""}
+        </div>
+      ) : null}
     </div>
   );
 }
