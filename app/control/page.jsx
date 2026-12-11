@@ -350,7 +350,7 @@ export default function Control() {
     if (error) return alert(tr("pg.rotateFail", { msg: error.message }));
     location.reload();
   };
-  const logout = async () => { try { sessionStorage.removeItem(memKey); } catch {} await createClient().auth.signOut(); location.href = "/login"; };
+  const logout = async () => { try { sessionStorage.removeItem(memKey); } catch {} await createClient().auth.signOut({ scope: "local" }); location.href = "/login"; };
 
   // /control?tab=notes, chants ou annonces (liens de la page d'accueil)
   useEffect(() => {
@@ -933,8 +933,8 @@ export default function Control() {
     </div>
     )}
 
-        {/* « w-0 min-w-full » : un nom très long ne pousse pas la colonne, il est coupé avec … */}
-        <div className="min-w-0 lg:w-0 lg:min-w-full lg:col-start-2 lg:row-start-1">
+        {/* « w-0 min-w-full » : un nom très long ne pousse pas la colonne, il passe sur 2 lignes */}
+        <div className="order-first min-w-0 lg:order-none lg:w-0 lg:min-w-full lg:col-start-2 lg:row-start-1">
           <ChurchBadge church={church} logo={logo} />
         </div>
 

@@ -16,8 +16,9 @@ body {
   min-height: 100vh;
   background-color: #141414;
   background-image:
-    radial-gradient(ellipse 60% 85% at 0% 100%, rgba(37, 99, 235, 0.95) 0%, rgba(37, 99, 235, 0.45) 38%, transparent 78%),
-    radial-gradient(ellipse 60% 85% at 100% 100%, rgba(20, 184, 166, 0.90) 0%, rgba(20, 184, 166, 0.42) 38%, transparent 78%);
+    radial-gradient(ellipse 65% 85% at 0% 100%, rgba(37, 99, 235, 0.95) 0%, rgba(37, 99, 235, 0.45) 38%, transparent 78%),
+    radial-gradient(ellipse 80% 90% at 100% 100%, rgba(20, 184, 166, 0.92) 0%, rgba(20, 184, 166, 0.50) 40%, transparent 80%),
+    radial-gradient(ellipse 75% 60% at 45% 100%, rgba(25, 150, 190, 0.70) 0%, rgba(25, 150, 190, 0.35) 45%, transparent 85%);
   background-repeat: no-repeat;
   background-attachment: fixed;
 }

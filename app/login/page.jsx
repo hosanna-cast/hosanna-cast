@@ -29,6 +29,11 @@ export default function Login() {
     if (new URLSearchParams(location.search).get("link") === "invalid") setMsg(t("login.linkInvalid"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {                                   // déjà connecté sur cet appareil : on ne redemande pas le mot de passe
+    createClient().auth.getUser().then(({ data }) => {
+      if (data?.user) location.replace(data.user.app_metadata?.must_change_password ? "/change-password" : "/");
+    });
+  }, []);
   const set = (k) => (e) => setF((cur) => ({ ...cur, [k]: e.target.value }));
   const up = mode === "up";
   const forgot = mode === "forgot";
@@ -83,7 +88,7 @@ export default function Login() {
       return setMsg(t("login.confirmEmail"));
     }
     const { error: e2 } = await supabase.rpc("create_church", {
-      church_name: f.church.trim() || t("login.defaultChurch", { city: f.city.trim() }),
+      church_name: f.church.trim() || t("login.defaultChurch", { city: f.city.trim() }).slice(0, 40),
       church_city: f.city.trim(),
       church_country: f.country.trim(),
       first: f.first.trim(),
@@ -131,7 +136,7 @@ export default function Login() {
         {forgot && <p className="text-sm text-neutral-200">{t("login.forgotDesc")}</p>}
         {up && (
           <>
-            <input placeholder={t("login.church")} value={f.church} onChange={set("church")} className={input} />
+            <input maxLength={40} placeholder={t("login.church")} value={f.church} onChange={set("church")} className={input} />
             <div className="grid grid-cols-2 gap-3">
               <input required placeholder={t("login.city")} value={f.city} onChange={set("city")} className={input} />
               <CountrySelect value={f.country} onChange={(country) => setF((cur) => ({ ...cur, country }))} className={input} />

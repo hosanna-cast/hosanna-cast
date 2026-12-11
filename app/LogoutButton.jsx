@@ -6,7 +6,7 @@ import { useT } from "@/lib/i18n/client";
 export default function LogoutButton() {
   const t = useT();
   const logout = async () => {
-    await createClient().auth.signOut();
+    await createClient().auth.signOut({ scope: "local" });
     location.href = "/login";
   };
   return (

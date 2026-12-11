@@ -482,7 +482,7 @@ export default function AdminPanel({ churchName, churchId, token, defaultLocale 
           <h2 className="font-medium mb-3">{t("admin.church.title")}</h2>
           <form onSubmit={saveInfo} className="mb-4 max-w-sm space-y-2 border-b border-neutral-700 pb-4">
             <label className="block text-sm">{t("admin.church.name")}
-              <input required maxLength={120} value={info.name} onChange={(e) => setInfo({ ...info, name: e.target.value })} className={field + " mt-1"} />
+              <input required maxLength={40} value={info.name} onChange={(e) => setInfo({ ...info, name: e.target.value })} className={field + " mt-1"} />
             </label>
             <label className="block text-sm">{t("admin.church.city")}
               <input required maxLength={80} value={info.city} onChange={(e) => setInfo({ ...info, city: e.target.value })} className={field + " mt-1"} />

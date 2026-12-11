@@ -42,7 +42,7 @@ export default function ChangePassword() {
     }
   };
 
-  const logout = async () => { await createClient().auth.signOut(); location.href = "/login"; };
+  const logout = async () => { await createClient().auth.signOut({ scope: "local" }); location.href = "/login"; };
 
   return (
     <main className="min-h-screen text-white flex flex-col items-center justify-center p-6">
