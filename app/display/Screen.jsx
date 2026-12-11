@@ -3,7 +3,7 @@
 //  - /display (l'écran réel)           → <Screen … />
 //  - l'aperçu de la console (/control) → <ScreenPreview … />  (même rendu, réduit dans un cadre 16/9)
 // Toutes les tailles sont en cqw / cqh (relatives à l'écran), donc identiques à toute échelle.
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, useEffect } from "react";
 import { bgStyle } from "../control/Backgrounds";
 import { RichText } from "@/lib/bold";
 import ColsText from "@/lib/ColsText";
@@ -38,11 +38,21 @@ export default function Screen({
   // Rien à projeter (démarrage, « Effacer ») : on montre le FOND D'ÉCRAN seul (image / couleur, sinon le dégradé du thème), jamais le modèle du verset.
   const plainBg = bg || { type: "theme", value: themeId };        // fond des chants, notes, bandeau… : l'image si elle existe, sinon le thème
 
+  // téléphone tourné / fenêtre redimensionnée : on recalcule la taille du texte
+  const [resized, setResized] = useState(0);
+  useEffect(() => {
+    const f = () => setResized((n) => n + 1);
+    window.addEventListener("resize", f);
+    return () => window.removeEventListener("resize", f);
+  }, []);
+
   // ajuste la taille du texte pour qu'il tienne toujours à l'écran
   useLayoutEffect(() => {
     if (!v || blank || v.kind === "media" || !txt.current || !box.current) return;
     const H = preview ? VIRTUAL_H : window.innerHeight;
     let size = layout === "band" ? Math.min(120, Math.round(52 * cfg.band.height / 20)) : cfg.full.maxFont;
+    const W = preview ? VIRTUAL_W : window.innerWidth;
+    if (themed && W < H) size = Math.min(size, Math.round(W * (v.cols ? 0.045 : 0.065)));   // téléphone debout
     if (themed || themedBand) size = Math.min(size, Math.round(H * (v.cols ? 0.05 : 0.065)));   // comparaison : 2 colonnes, texte un peu plus petit
     txt.current.style.fontSize = size + "px";
     const cs = getComputedStyle(box.current);
@@ -56,7 +66,7 @@ export default function Screen({
       if (txt.current.scrollHeight <= room) hi = mid; else lo = mid + 1;
     }
     txt.current.style.fontSize = start - 3 * lo + "px";
-  }, [v, blank, layout, cfg, logo, themed, themedBand, preview, wall]);
+  }, [v, blank, layout, cfg, logo, themed, themedBand, preview, wall, resized]);
 
   const bandFg = textColor;
   const shadow = "0 0.2cqh 0.8cqh rgba(0,0,0,0.85), 0 0 0.3cqh rgba(0,0,0,0.9)";

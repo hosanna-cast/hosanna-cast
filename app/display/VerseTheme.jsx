@@ -55,17 +55,19 @@ export function VerseBackdrop({ theme, wallpaper = true }) {
   );
 }
 
-// référence centrée dans le panneau (sans fond), puis « (LSG) » et le nom de la version
+// référence alignée à gauche dans le panneau (sans fond), puis « (LSG) » et le nom de la version
 export function VerseRef({ theme, refText, version, pg, font }) {
   const t = themeOf(theme);
   const name = versionName(version);
+  // écran étroit (téléphone debout) : les tailles suivent la largeur ; un long nom de livre rétrécit pour rester dans le panneau
+  const longest = Math.max(1, ...String(refText || "").split(/\s+/).map((w) => w.length));
   return (
-    <div style={{ position: "absolute", left: "2%", width: "30%", top: "11%", textAlign: "center", fontFamily: font }}>
-      <div style={{ fontSize: "5.2cqh", fontWeight: 800, letterSpacing: ".1em", lineHeight: 1.15, color: t.acc, textTransform: "uppercase", textShadow: "0 0.3cqh 1.2cqh rgba(0,0,0,.5)" }}>
+    <div style={{ position: "absolute", left: "3.5%", width: "29%", top: "11%", textAlign: "left", fontFamily: font }}>
+      <div style={{ fontSize: `min(5.2cqh, 4.4cqw, ${(29 / (longest * 0.88)).toFixed(2)}cqw)`, fontWeight: 800, letterSpacing: ".1em", lineHeight: 1.15, color: t.acc, textTransform: "uppercase", textShadow: "0 0.3cqh 1.2cqh rgba(0,0,0,.5)" }}>
         {refText}{pg}
       </div>
-      {version ? <div style={{ marginTop: "2.6cqh", fontSize: "3.6cqh", fontWeight: 600, lineHeight: 1.2, color: "rgba(255,255,255,.92)" }}>({version})</div> : null}
-      {name ? <div style={{ margin: "1.4cqh auto 0", maxWidth: "11cqw", fontSize: "2.4cqh", fontWeight: 700, letterSpacing: ".22em", lineHeight: 1.35, color: "rgba(255,255,255,.62)", textTransform: "uppercase" }}>{name}</div> : null}
+      {version ? <div style={{ marginTop: "2.6cqh", fontSize: "min(3.6cqh, 3.8cqw)", fontWeight: 600, lineHeight: 1.2, color: "rgba(255,255,255,.92)" }}>({version})</div> : null}
+      {name ? <div style={{ margin: "1.4cqh 0 0", maxWidth: "max(11cqw, 100px)", fontSize: "min(2.4cqh, 2.8cqw)", fontWeight: 700, letterSpacing: ".22em", lineHeight: 1.35, color: "rgba(255,255,255,.62)", textTransform: "uppercase" }}>{name}</div> : null}
     </div>
   );
 }
@@ -73,8 +75,9 @@ export function VerseRef({ theme, refText, version, pg, font }) {
 // logo : disque à anneau blanc, posé sur la bande blanche du panneau (vide tant qu'aucun logo n'est chargé)
 export function VerseLogo({ theme, logo }) {
   const t = themeOf(theme);
+  const d = "min(12.3cqh, 15cqw)";               // diamètre : plus petit sur un écran étroit
   return (
-    <div style={{ position: "absolute", left: "calc(10.4% - 6.15cqh)", top: "calc(89.8% - 6.15cqh)", width: "12.3cqh", height: "12.3cqh", boxSizing: "border-box", borderRadius: "50%", background: t.p[1], border: "0.4cqh solid #fff", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+    <div style={{ position: "absolute", left: `calc(10.4% - ${d} / 2)`, top: `calc(89.8% - ${d} / 2)`, width: d, height: d, boxSizing: "border-box", borderRadius: "50%", background: t.p[1], border: "0.4cqh solid #fff", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
       {logo ? <img src={logo} alt="" draggable={false} style={{ maxWidth: "70%", maxHeight: "70%", objectFit: "contain" }} /> : null}
     </div>
   );

@@ -918,7 +918,8 @@ export default function Control() {
             <img src="/logo-96.png" alt="" width={40} height={40} className="h-[18px] w-[18px] sm:h-10 sm:w-10" />
             <span className="whitespace-nowrap text-[10px] sm:text-2xl font-semibold leading-none">Hosanna <span className="text-amber-400">Cast</span></span>
           </a>
-          <p className="mt-0.5 text-[7px] sm:mt-1 sm:text-xs text-amber-400">Project the Word, simply.</p>
+          <span aria-hidden="true" className="mt-1 h-0.5 w-24 self-start rounded-full bg-gradient-to-r from-amber-400 to-transparent sm:hidden" />
+          <p className="hidden sm:mt-1 sm:block sm:text-xs text-amber-400">Project the Word, simply.</p>
         </div>
         <div className="col-start-2 row-start-2 min-w-0 justify-self-center sm:row-start-1">
           <ChurchBadge church={church} logo={logo} />
