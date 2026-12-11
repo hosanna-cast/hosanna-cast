@@ -46,58 +46,58 @@ export default function UserMenu({ church, copied, onCopy, copiedObs, onCopyObs,
           className="inline-flex items-center gap-2 rounded-full bg-neutral-800 border border-neutral-600 hover:border-neutral-500 pl-1 pr-2 sm:pr-3 py-1 text-sm transition duration-100 active:scale-95">
           <span className="h-7 w-7 rounded-full bg-amber-400 text-black font-medium flex items-center justify-center text-[13px]">{initial}</span>
           <span className="hidden sm:inline max-w-[9rem] truncate">{shortName}</span>
-          <Icon d={I.chev} className={`h-4 w-4 text-red-400 transition-transform ${open ? "rotate-180" : ""}`} />
+          <Icon d={I.chev} className={`h-4 w-4 text-neutral-400 transition-transform ${open ? "rotate-180" : ""}`} />
         </button>
 
         {open && (
           <div role="menu" className="absolute right-0 mt-2 w-64 rounded-xl bg-neutral-800 border border-neutral-600 p-1.5 z-50 shadow-xl">
             <div className="px-3 py-2.5 border-b border-neutral-700 mb-1">
               <div className="text-sm font-medium truncate">{fullName || shortName}</div>
-              <div className="text-[13px] text-red-400 truncate">{church.name}</div>
+              <div className="text-[13px] text-neutral-400 truncate">{church.name}</div>
               <div className="text-xs text-neutral-500 truncate">{church.email}</div>
               <span className="inline-block mt-1.5 rounded-full bg-neutral-700 px-2 py-0.5 text-[11px] text-amber-300">{roleLabel(t, church.role)}</span>
             </div>
             {church.role === "admin" && (
               <a role="menuitem" href="/admin" className="w-full flex items-start gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-neutral-700">
-                <Icon d={I.admin} className="h-[18px] w-[18px] mt-0.5 text-red-400" />
-                <span>{t("menu.admin")}<span className="block text-xs text-red-400">{t("menu.adminDesc")}</span></span>
+                <Icon d={I.admin} className="h-[18px] w-[18px] mt-0.5 text-neutral-400" />
+                <span>{t("menu.admin")}<span className="block text-xs text-neutral-400">{t("menu.adminDesc")}</span></span>
               </a>
             )}
             <button role="menuitem" onClick={onCopy} className="w-full flex items-start gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-neutral-700">
-              <Icon d={copied ? I.check : I.copy} className="h-[18px] w-[18px] mt-0.5 text-red-400" />
+              <Icon d={copied ? I.check : I.copy} className="h-[18px] w-[18px] mt-0.5 text-neutral-400" />
               <span>
                 {copied ? t("menu.copied") : t("menu.copyScreen")}
-                <span className="block text-xs text-red-400">{t("menu.copyScreenDesc")}</span>
+                <span className="block text-xs text-neutral-400">{t("menu.copyScreenDesc")}</span>
               </span>
             </button>
             <button role="menuitem" onClick={onCopyObs} className="w-full flex items-start gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-neutral-700">
-              <Icon d={copiedObs ? I.check : I.copy} className="h-[18px] w-[18px] mt-0.5 text-red-400" />
+              <Icon d={copiedObs ? I.check : I.copy} className="h-[18px] w-[18px] mt-0.5 text-neutral-400" />
               <span>
                 {copiedObs ? t("menu.copied") : t("menu.copyObs")}
-                <span className="block text-xs text-red-400">{t("menu.copyObsDesc")}</span>
+                <span className="block text-xs text-neutral-400">{t("menu.copyObsDesc")}</span>
               </span>
             </button>
             <button role="menuitem" onClick={onCopyCam} className="w-full flex items-start gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-neutral-700">
-              <Icon d={copiedCam ? I.check : I.copy} className="h-[18px] w-[18px] mt-0.5 text-red-400" />
+              <Icon d={copiedCam ? I.check : I.copy} className="h-[18px] w-[18px] mt-0.5 text-neutral-400" />
               <span>
                 {copiedCam ? t("menu.copied") : t("menu.copyCam")}
-                <span className="block text-xs text-red-400">{t("menu.copyCamDesc")}</span>
+                <span className="block text-xs text-neutral-400">{t("menu.copyCamDesc")}</span>
               </span>
             </button>
             {onRotate && (
               <button role="menuitem" onClick={() => { setOpen(false); onRotate(); }} className="w-full flex items-start gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-neutral-700">
-                <Icon d={I.key} className="h-[18px] w-[18px] mt-0.5 text-red-400" />
-                <span>{t("menu.rotate")}<span className="block text-xs text-red-400">{t("menu.rotateDesc")}</span></span>
+                <Icon d={I.key} className="h-[18px] w-[18px] mt-0.5 text-neutral-400" />
+                <span>{t("menu.rotate")}<span className="block text-xs text-neutral-400">{t("menu.rotateDesc")}</span></span>
               </button>
             )}
             {church.role !== "standard" && church.role !== "annonces" && (
               <a role="menuitem" href={`/speaker?k=${church.token}`} target="_blank" className="w-full flex items-start gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-neutral-700">
-                <Icon d={I.out} className="h-[18px] w-[18px] mt-0.5 text-red-400" />
-                <span>{t("menu.speaker")}<span className="block text-xs text-red-400">{t("menu.speakerDesc")}</span></span>
+                <Icon d={I.out} className="h-[18px] w-[18px] mt-0.5 text-neutral-400" />
+                <span>{t("menu.speaker")}<span className="block text-xs text-neutral-400">{t("menu.speakerDesc")}</span></span>
               </a>
             )}
-            <a role="menuitem" href="/change-password" className="w-full flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-red-400 hover:bg-red-500/10 hover:text-red-300">
-              <Icon d={I.key} className="h-[18px] w-[18px] text-red-400" />
+            <a role="menuitem" href="/change-password" className="w-full flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-neutral-300 hover:bg-neutral-700">
+              <Icon d={I.key} className="h-[18px] w-[18px] text-neutral-400" />
               {t("menu.changePassword")}
             </a>
             <div className="flex items-center justify-between gap-2 px-3 py-2">
