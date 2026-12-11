@@ -53,7 +53,7 @@ export default function HelpControl({ helperIds, peers, busy, onChange }) {
       </button>
 
       {open && (
-        <div role="menu" className="absolute left-0 lg:left-auto lg:right-0 mt-2 w-72 max-w-[85vw] rounded-xl bg-neutral-800 border border-neutral-600 p-2 z-50 shadow-xl">
+        <div role="menu" className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-72 max-w-[85vw] rounded-xl bg-neutral-800 border border-neutral-600 p-2 z-50 shadow-xl">
           <div className="px-2 pt-1 pb-2 border-b border-neutral-700 mb-1">
             <div className="text-sm font-medium">{tr("hc.title")}</div>
             <div className="text-xs text-neutral-400">{tr("hc.desc")}</div>

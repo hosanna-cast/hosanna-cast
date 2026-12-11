@@ -910,35 +910,22 @@ export default function Control() {
   return (
     <main className={`relative isolate min-h-screen text-white p-3 sm:p-6 2xl:px-10 ${typing ? "pb-[55vh] lg:pb-6" : ""}`}>
       {/* barre du haut */}
-      {/* ordinateur : 2 colonnes, l'église est alignée à gauche avec les boutons (« Aide ») ; téléphone : tout s'empile */}
-      <header className="relative mb-5 sm:mb-8 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+      {/* téléphone : Hosanna Cast, puis église (centre) + profil, onglets, Aide ; écran plus large : marque, église, boutons sur une ligne, puis onglets */}
+      <header className="relative mb-5 sm:mb-8 grid grid-cols-[64px_minmax(0,1fr)_64px] sm:grid-cols-[auto_minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-2 sm:gap-3">
         <FlagBackdrop country={church.country} className="-top-3 -right-3 sm:-top-6 sm:-right-6 2xl:-right-10" />
-        <div className="justify-self-start flex flex-col items-center lg:col-start-1 lg:row-start-1">
-          <a href="/" title={tr("common.home")} className="inline-flex items-center gap-2.5 transition duration-100 active:scale-95">
-            <img src="/logo-96.png" alt="" width={40} height={40} className="h-9 w-9 sm:h-10 sm:w-10" />
-            <span className="text-xl sm:text-2xl font-semibold leading-none">Hosanna <span className="text-amber-400">Cast</span></span>
+        <div className="col-span-3 justify-self-start flex flex-col items-center sm:col-span-1 sm:col-start-1 sm:row-start-1">
+          <a href="/" title={tr("common.home")} className="inline-flex items-center gap-1 sm:gap-2.5 transition duration-100 active:scale-95">
+            <img src="/logo-96.png" alt="" width={40} height={40} className="h-[18px] w-[18px] sm:h-10 sm:w-10" />
+            <span className="whitespace-nowrap text-[10px] sm:text-2xl font-semibold leading-none">Hosanna <span className="text-amber-400">Cast</span></span>
           </a>
-          <p className="mt-1 text-xs text-amber-400">Project the Word, simply.</p>
+          <p className="mt-0.5 text-[7px] sm:mt-1 sm:text-xs text-amber-400">Project the Word, simply.</p>
         </div>
-    {(tabs.length > 1 || church.role !== "standard") && (
-    <div className="w-full lg:w-auto lg:justify-self-start lg:col-start-1 lg:row-start-2 flex flex-wrap gap-1 bg-neutral-800 rounded-lg p-1">
-      {["bible", "notes", "chants", "annonces", "plan"].filter((k) => tabs.includes(k)).map((k) => (
-        <button key={k} onClick={() => { setTab(k); setShowWeb(false); }}
-          className={`flex-1 lg:flex-none min-w-fit px-3 py-1.5 rounded-md text-sm transition duration-100 active:scale-95 ${tab === k && !showWeb ? "bg-neutral-600 text-white font-medium" : "text-neutral-400 hover:text-white"}`}>{tr(`tab.${k}`)}</button>
-      ))}
-      {church.role !== "standard" && (
-        <button onClick={() => setShowWeb((v) => !v)} title={tr("tab.webTitle")} aria-label={tr("tab.webTitle")} aria-pressed={showWeb}
-          className={`flex-1 lg:flex-none min-w-fit px-3 py-1.5 rounded-md text-sm transition duration-100 active:scale-95 ${showWeb ? "bg-sky-400 text-black font-medium" : "text-sky-300 hover:text-white"}`}>🌐 {tr("tab.web")}</button>
-      )}
-    </div>
-    )}
-
-        {/* « w-0 min-w-full » : un nom très long ne pousse pas la colonne, il passe sur 2 lignes */}
-        <div className="order-first min-w-0 lg:order-none lg:w-0 lg:min-w-full lg:col-start-2 lg:row-start-1">
+        <div className="col-start-2 row-start-2 min-w-0 justify-self-center sm:row-start-1">
           <ChurchBadge church={church} logo={logo} />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3 lg:col-start-2 lg:row-start-2">
+        <div className="contents sm:col-start-3 sm:row-start-1 sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:justify-self-end sm:gap-3">
+          <div className="col-span-3 row-start-4 flex flex-wrap items-center gap-2 sm:gap-3">
           {church.role === "admin" && <HelpControl helperIds={helperIds} peers={peers} busy={helpBusy} onChange={pickHelpers} />}
           <span className="flex items-center gap-1.5 rounded-full bg-neutral-800 border border-neutral-700 px-2.5 py-1 text-xs text-neutral-300" title={scr.tip} role="status">
             <span className={`h-2 w-2 rounded-full ${scr.c}`} />
@@ -953,8 +940,24 @@ export default function Control() {
               ))}
             </div>
           )}
+          </div>
+          <div className="col-start-3 row-start-2 justify-self-end">
           <UserMenu church={church} onRotate={church.role === "admin" ? rotateToken : null} copied={copied} onCopy={copyScreen} copiedObs={copiedObs} onCopyObs={copyObs} copiedCam={copiedCam} onCopyCam={copyCam} onLogout={logout} />
+          </div>
         </div>
+
+    {(tabs.length > 1 || church.role !== "standard") && (
+    <div className="col-span-3 row-start-3 sm:row-start-2 w-full lg:w-auto lg:justify-self-start flex flex-wrap gap-1 bg-neutral-800 rounded-lg p-1">
+      {["bible", "notes", "chants", "annonces", "plan"].filter((k) => tabs.includes(k)).map((k) => (
+        <button key={k} onClick={() => { setTab(k); setShowWeb(false); }}
+          className={`flex-1 lg:flex-none min-w-fit px-3 py-1.5 rounded-md text-sm transition duration-100 active:scale-95 ${tab === k && !showWeb ? "bg-neutral-600 text-white font-medium" : "text-neutral-400 hover:text-white"}`}>{tr(`tab.${k}`)}</button>
+      ))}
+      {church.role !== "standard" && (
+        <button onClick={() => setShowWeb((v) => !v)} title={tr("tab.webTitle")} aria-label={tr("tab.webTitle")} aria-pressed={showWeb}
+          className={`flex-1 lg:flex-none min-w-fit px-3 py-1.5 rounded-md text-sm transition duration-100 active:scale-95 ${showWeb ? "bg-sky-400 text-black font-medium" : "text-sky-300 hover:text-white"}`}>🌐 {tr("tab.web")}</button>
+      )}
+    </div>
+    )}
       </header>
 
       <div className={`grid gap-3 lg:gap-5 items-start ${leftHidden && !showWeb ? "lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[minmax(0,1fr)_480px]" : "lg:grid-cols-[240px_minmax(0,1fr)_300px] xl:grid-cols-[300px_minmax(0,1fr)_380px] 2xl:grid-cols-[380px_minmax(0,1fr)_480px]"}`}>
