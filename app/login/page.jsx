@@ -29,10 +29,28 @@ export default function Login() {
     if (new URLSearchParams(location.search).get("link") === "invalid") setMsg(t("login.linkInvalid"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => {                                   // déjà connecté sur cet appareil : on ne redemande pas le mot de passe
-    createClient().auth.getUser().then(({ data }) => {
-      if (data?.user) location.replace(data.user.app_metadata?.must_change_password ? "/change-password" : "/");
-    });
+  const [checking, setChecking] = useState(true);   // vérification de la session en cours : on affiche un écran de chargement, jamais le formulaire
+  useEffect(() => {                                   // déjà connecté sur cet appareil : on entre directement, sans formulaire ni mot de passe
+    let alive = true;
+    (async () => {
+      const supabase = createClient();
+      // getSession lit la session mémorisée sur l'appareil (instantané, pas d'appel réseau) et la renouvelle si besoin
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!alive) return;
+      if (session?.user) {
+        // anti-boucle : si on revient ici juste après une entrée automatique, la session est refusée par le serveur → on affiche le formulaire
+        let recent = false;
+        try { recent = Date.now() - Number(sessionStorage.getItem("hc.autoEnter") || 0) < 10000; } catch {}
+        if (!recent) {
+          try { sessionStorage.setItem("hc.autoEnter", String(Date.now())); } catch {}
+          location.replace(session.user.app_metadata?.must_change_password ? "/change-password" : "/control");
+          return;                                     // on reste sur l'écran de chargement pendant la redirection
+        }
+        await supabase.auth.signOut({ scope: "local" });
+      }
+      setChecking(false);
+    })();
+    return () => { alive = false; };
   }, []);
   const set = (k) => (e) => setF((cur) => ({ ...cur, [k]: e.target.value }));
   const up = mode === "up";
@@ -103,6 +121,16 @@ export default function Login() {
     await applyLocaleAfterLogin(supabase);
     location.assign("/");
   };
+
+  if (checking) {                                     // écran de chargement (logo + spinner) pendant qu'on vérifie la session
+    return (
+      <main className="min-h-screen text-white flex flex-col items-center justify-center p-6">
+        <img src="/logo-96.png" alt="" className="h-14 w-14" />
+        <span className="mt-3 text-3xl font-semibold">Hosanna <span className="text-amber-400">Cast</span></span>
+        <svg className="mt-8 h-6 w-6 animate-spin text-amber-400" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" opacity="0.25" /><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen text-white flex flex-col items-center justify-center p-6">
