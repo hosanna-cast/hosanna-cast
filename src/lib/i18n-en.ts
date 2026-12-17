@@ -718,4 +718,13 @@ export const EN: Record<string, string> = {
   "Ce membre est lié à d'autres données. Suspendez-le (⏸️) plutôt que de le supprimer.": "This member is linked to other data. Suspend them (⏸️) instead of deleting.",
   "Supprimer ce membre efface aussi ses horaires, ses services et ses congés. S'il a déjà des rendez-vous, suspendez-le plutôt.": "Deleting this member also removes their hours, services and leave. If they already have appointments, suspend them instead.",
   "Ce numéro de téléphone est déjà utilisé.": "This phone number is already in use.",
+  "Pour annuler ou reporter votre rendez-vous : {link}": "To cancel or reschedule your appointment: {link}",
+  "Pour prendre un nouveau rendez-vous : {link}": "To book a new appointment: {link}",
+  "Votre demande de report est enregistrée. Elle attend la confirmation de l'établissement.": "Your reschedule request is saved. It is awaiting confirmation.",
+  "Reporter mon rendez-vous": "Reschedule my appointment",
+  "Voir les heures": "See times",
+  "Ce créneau n'est plus disponible.": "This time is no longer available.",
+  "Aucun créneau libre ce jour-là.": "No free time on that day.",
+  "Reporter": "Reschedule",
+  "Prendre un autre rendez-vous": "Book another appointment",
 };
