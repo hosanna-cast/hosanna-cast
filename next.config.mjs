@@ -4,6 +4,18 @@ const nextConfig = {
   async headers() {
     return [
       {
+        // le service worker ne doit jamais rester en cache, sinon les mises à jour n'arrivent pas
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
+      {
+        source: "/manifest.webmanifest",
+        headers: [{ key: "Cache-Control", value: "public, max-age=3600" }],
+      },
+      {
         // Bibles : générées au build, elles ne changent presque jamais → 1 jour en cache, puis rafraîchies en arrière-plan
         source: "/bible/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
