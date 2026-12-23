@@ -1,0 +1,7 @@
+node_modules/
+.next/
+usfm/
+public/bible/
+public/dict/
+.env*
+*.zip
