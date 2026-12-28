@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isUserSuspended } from "@/lib/churchStatus";
 import { ChurchProvider } from "@/lib/church";
 import { normalizeRole } from "@/lib/roles";
 
@@ -14,6 +15,7 @@ export default async function ControlLayout({ children }) {
     supabase.from("memberships").select("role, churches(id, name, screen_token)").eq("user_id", user.id).limit(1).maybeSingle(),
     supabase.from("profiles").select("first_name, last_name").eq("user_id", user.id).maybeSingle(),
   ]);
+  if (await isUserSuspended(user.id)) redirect("/suspended");
   if (!m?.churches) redirect("/onboarding");
 
   const { id, name, screen_token } = m.churches;

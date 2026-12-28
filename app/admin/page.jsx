@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isUserSuspended } from "@/lib/churchStatus";
 import { isAdmin } from "@/lib/roles";
 import AdminPanel from "./AdminPanel";
 
@@ -12,6 +13,7 @@ export default async function AdminPage() {
 
   const { data: m } = await supabase
     .from("memberships").select("role, churches(id, name, screen_token)").eq("user_id", user.id).limit(1).maybeSingle();
+  if (await isUserSuspended(user.id)) redirect("/suspended");
   if (!m?.churches) redirect("/onboarding");
   if (!isAdmin(m.role)) redirect("/control");
 

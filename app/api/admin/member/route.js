@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { isChurchDisabled } from "@/lib/churchStatus";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ROLE_IDS, normalizeRole } from "@/lib/roles";
 import { getT } from "@/lib/i18n/server";
@@ -16,6 +17,7 @@ async function guard(target, t) {
   if (!user) return { err: fail(t("api.loginRequired"), 401) };
   const { data: m } = await supabase.from("memberships").select("church_id, role").eq("user_id", user.id).limit(1).maybeSingle();
   if (!m || normalizeRole(m.role) !== "admin") return { err: fail(t("api.adminOnly"), 403) };
+  if (await isChurchDisabled(m.church_id)) return { err: fail(t("sus.title"), 403) };
   if (!target) return { err: fail(t("api.targetMissing")) };
   const admin = createAdminClient();
   if (!admin) return { err: fail(t("api.keyMissing"), 500) };

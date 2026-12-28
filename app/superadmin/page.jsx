@@ -30,7 +30,7 @@ async function allUsers(db) {
 }
 
 async function load(db) {
-  const [churches, members, profiles, users, library, plans, ads] = await Promise.all([
+  const [churches, members, profiles, users, library, plans, ads, off] = await Promise.all([
     all(db, "churches", "*", "id"),
     all(db, "memberships", "user_id, church_id, role", "user_id"),
     all(db, "profiles", "*", "user_id"),
@@ -38,6 +38,7 @@ async function load(db) {
     all(db, "library_items", "church_id, kind", "id"),
     all(db, "service_plans", "church_id", "id").catch(() => []),     // tables optionnelles
     all(db, "announcements", "church_id", "id").catch(() => []),
+    all(db, "church_status", "church_id", "church_id"),        // demande superadmin-eglises.sql
   ]);
   const U = new Map(users.map((u) => [u.id, u]));
   const P = new Map(profiles.map((p) => [p.user_id, p]));
@@ -46,7 +47,6 @@ async function load(db) {
   // on n'envoie au navigateur que ce qui est affiché (jamais le jeton d'écran)
   const rows = churches.map((c) => {
     const team = members.filter((m) => m.church_id === c.id).map((m) => ({ ...m, u: U.get(m.user_id), p: P.get(m.user_id) }));
-    const boss = team.find((m) => normalizeRole(m.role) === "admin");
     const dates = (k) => team.map((m) => m.u?.[k]).filter(Boolean).sort();
     const last = dates("last_sign_in_at").at(-1) || null;
     const lib = library.filter((x) => x.church_id === c.id);
@@ -55,8 +55,9 @@ async function load(db) {
       created: c.created_at || dates("created_at")[0] || null, last, quiet: !since(last, 30),
       users: team.length,
       roles: team.reduce((a, m) => { const r = normalizeRole(m.role); a[r] = (a[r] || 0) + 1; return a; }, {}),
-      admin: [boss?.p?.first_name, boss?.p?.last_name].filter(Boolean).join(" "),
-      email: boss?.u?.email || "", phone: boss?.p?.phone || "",
+      disabled: off.some((x) => x.church_id === c.id),
+      protected: team.some((m) => m.u?.app_metadata?.superadmin),
+      members: team.map((m) => ({ id: m.user_id, email: m.u?.email || "", phone: m.p?.phone || "", role: normalizeRole(m.role), last: m.u?.last_sign_in_at || null })),
       chants: lib.filter((x) => x.kind === "chants").length, notes: lib.filter((x) => x.kind === "notes").length,
       plans: plans.filter((x) => x.church_id === c.id).length, ads: ads.filter((x) => x.church_id === c.id).length,
     };
