@@ -96,7 +96,7 @@ export default function Dashboard({ rows, stats }) {
                 <td className="px-3 py-2 whitespace-nowrap">{day(r.created)}</td>
                 <td className="px-3 py-2 whitespace-nowrap">{day(r.last)}{r.quiet && <div className="text-xs text-amber-300">{t("sa.quiet")}</div>}</td>
                 <td className="px-3 py-1 whitespace-nowrap">
-                  {act("👁️", t("sa.details"), () => setOpen(open === r.id ? null : r.id))}
+                  {act("🔍", t("sa.details"), () => setOpen(open === r.id ? null : r.id))}
                   {r.disabled
                     ? act("▶️", t("sa.enable"), () => start(r, "enable"))
                     : act("⏸️", t("sa.disable"), () => start(r, "disable"), r.protected)}
