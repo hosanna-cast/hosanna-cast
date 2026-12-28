@@ -21,6 +21,11 @@ async function guard(target, t) {
   if (!admin) return { err: fail(t("api.keyMissing"), 500) };
   const { data: row } = await admin.from("memberships").select("role").eq("user_id", target).eq("church_id", m.church_id).maybeSingle();
   if (!row) return { err: fail(t("api.notYourChurch"), 404) };
+  // le compte superadmin ne peut être modifié par personne d'autre (sinon on pourrait en prendre le contrôle)
+  if (target !== user.id) {
+    const { data: tu } = await admin.auth.admin.getUserById(target);
+    if (tu?.user?.app_metadata?.superadmin) return { err: fail(t("api.protectedAccount"), 403) };
+  }
   return { user, m, admin, targetRole: normalizeRole(row.role) };
 }
 

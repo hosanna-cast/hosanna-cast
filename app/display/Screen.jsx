@@ -31,8 +31,10 @@ export default function Screen({
   // THÈME (Rubis, Océan, Forêt, Nuit, Orchidée) = habillage complet des versets (dégradé, voile, panneau, référence, logo, texte).
   // FOND D'ÉCRAN (image ou couleur) = ce qu'on voit quand il n'y a rien à projeter (démarrage, « Effacer », bouton « Fond »).
   const themeId = THEMES[theme] ? theme : DEFAULT_THEME;
-  const themed = !transparent && layout !== "band" && !blank && !!v && !v.kind && !!v.ref;
-  const themedBand = layout === "band" && !blank && !!v && !v.kind && !!v.ref;   // bandeau « Scène » (versets bibliques)
+  // texte rapide (v.free) : même habillage que le thème, sans aucune référence
+  const free = !!v?.free;
+  const themed = !transparent && layout !== "band" && !blank && !!v && (free || (!v.kind && !!v.ref));
+  const themedBand = layout === "band" && !blank && !!v && (free || (!v.kind && !!v.ref));   // bandeau « Scène » (versets bibliques)
   // « Fond » (wall) : UNIQUEMENT le fond d'écran (image / couleur) en plein écran. Ni panneau du thème, ni logo, ni verset.
   // Si aucun fond d'écran n'est appliqué, on montre le simple dégradé du thème (sans panneau ni logo), jamais un écran noir.
   // Rien à projeter (démarrage, « Effacer ») : on montre le FOND D'ÉCRAN seul (image / couleur, sinon le dégradé du thème), jamais le modèle du verset.
@@ -129,7 +131,7 @@ export default function Screen({
         {band && !themedBand && (
           <div key={fadeKey} className={"mb-[1cqh]" + fxc} style={fxs}>
             <div className={`flex mb-[1cqh] ${v.cols ? "justify-center" : bandLogo && !logoLeft ? "justify-start" : "justify-end"}`}>
-              <span className={`rounded-[0.8cqh] px-[1.4cqw] py-[0.5cqh] text-[2.6cqh] font-medium ${v.ref ? "" : "hidden"}`} style={{ color: v.cols ? "#fbbf24" : bandFg, textShadow: shadow }}>
+              <span className={`rounded-[0.8cqh] px-[1.4cqw] py-[0.5cqh] text-[2.6cqh] font-medium ${v.ref && !free ? "" : "hidden"}`} style={{ color: v.cols ? "#fbbf24" : bandFg, textShadow: shadow }}>
                 {v.ref} {v.version && !v.cols ? <span className="opacity-60 text-[2.1cqh]">{v.version}</span> : null}{pg}
               </span>
             </div>
@@ -162,10 +164,10 @@ export default function Screen({
                 <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse 45% 22% at 50% 100%,rgba(255,255,255,.2),transparent), radial-gradient(ellipse 25% 40% at 100% 100%,rgba(0,0,0,.4),transparent)" }} />
               </div>
               {/* étiquette de la référence : petite, au-dessus à droite, séparée de la barre par un espace */}
-              <div className="absolute flex flex-col items-center text-center" style={{ right: 0, bottom: "calc(100% + 1.2cqh)", minWidth: "22cqw", maxWidth: "40cqw", boxSizing: "border-box", padding: "1cqh 2.5cqw", background: `linear-gradient(180deg,${t.p[2]},${t.p[1]})`, border: "0.3cqh solid rgba(255,255,255,.2)", borderBottom: 0, borderRadius: "3.5cqh 3.5cqh 0 0", color: "#fff" }}>
+              {!free && <div className="absolute flex flex-col items-center text-center" style={{ right: 0, bottom: "calc(100% + 1.2cqh)", minWidth: "22cqw", maxWidth: "40cqw", boxSizing: "border-box", padding: "1cqh 2.5cqw", background: `linear-gradient(180deg,${t.p[2]},${t.p[1]})`, border: "0.3cqh solid rgba(255,255,255,.2)", borderBottom: 0, borderRadius: "3.5cqh 3.5cqh 0 0", color: "#fff" }}>
                 <div style={{ fontSize: "3.4cqh", fontWeight: 500, lineHeight: 1.15 }}>{v.ref}{pg}</div>
                 {v.version ? <div style={{ fontSize: "2.3cqh", fontWeight: 500, lineHeight: 1.25, color: "rgba(255,255,255,.9)" }}>({v.version}){name ? ` ${name}` : ""}</div> : null}
-              </div>
+              </div>}
               {/* verset centré */}
               <div ref={box} className="absolute flex items-center justify-center overflow-hidden" style={{ left: "4%", right: "4%", top: "3%", bottom: "calc(1.4cqh + 3%)" }}>
                 <p ref={setTxt} className="w-full text-center whitespace-pre-line" style={{ fontFamily: poppins.style.fontFamily, fontWeight: 500, lineHeight: 1.42, color: bandFg, textShadow: "0 0.3cqh 0.9cqh rgba(0,0,0,.5)" }}>
@@ -176,12 +178,12 @@ export default function Screen({
           );
         })()}
 
-        {!band && !blank && v && v.kind === "chant" && (
+        {!themed && !band && !blank && v && v.kind === "chant" && (
           <div key={fadeKey} className={"flex-1 flex flex-col min-h-0" + fxc} style={fxs}>
             <div ref={box} className={`flex-1 flex ${vAlign} justify-center min-h-0`}>
               <p ref={setTxt} className="w-full text-center font-sans font-bold leading-[1.25] whitespace-pre-line">{v.text}</p>
             </div>
-            <div className="text-center text-[2.2cqh] pt-[1.5cqh]">{v.ref}</div>
+            {!free && <div className="text-center text-[2.2cqh] pt-[1.5cqh]">{v.ref}</div>}
           </div>
         )}
 
@@ -190,7 +192,7 @@ export default function Screen({
             <VerseBackdrop theme={themeId} />
             <VerseLogo theme={themeId} logo={logo} />
             <div key={fadeKey} className={"absolute inset-0" + fxc} style={fxs}>
-              <VerseRef theme={themeId} refText={v.ref} version={v.version} pg={pg} font={poppins.style.fontFamily} />
+              {!free && <VerseRef theme={themeId} refText={v.ref} version={v.version} pg={pg} font={poppins.style.fontFamily} />}
               <div ref={box} className="absolute flex items-center overflow-hidden" style={{ left: "41%", right: "5.5%", top: "8%", bottom: "8%" }}>
                 <p ref={setTxt} className="w-full whitespace-pre-line" style={{ fontFamily: poppins.style.fontFamily, fontWeight: 700, lineHeight: 1.42, textShadow: "0 0.3cqh 1.4cqh rgba(0,0,0,.4)" }}>
                   {v.cols ? <ColsText cols={v.cols} accent={themeOf(themeId).acc} /> : <RichText text={v.text} bold={v.bold} under={v.under} hue={v.hue} mark={markStyle(themeId)} />}

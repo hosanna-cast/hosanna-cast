@@ -103,6 +103,12 @@ export default function UserMenu({ church, copied, onCopy, copiedObs, onCopyObs,
               <span className="text-sm text-neutral-300">{t("menu.language")}</span>
               <LangSwitch />
             </div>
+            {church.superadmin && (
+              <a role="menuitem" href="/superadmin" className="w-full flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-amber-300 hover:bg-neutral-700">
+                <Icon d={I.admin} className="h-[18px] w-[18px]" />
+                {t("menu.superadmin")}
+              </a>
+            )}
             <button role="menuitem" onClick={onLogout} className="w-full flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-red-400 hover:bg-red-500/10 hover:text-red-300">
               <Icon d={I.logout} className="h-[18px] w-[18px] text-red-400" />
               {t("common.logout")}

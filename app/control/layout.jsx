@@ -20,7 +20,7 @@ export default async function ControlLayout({ children }) {
   // ville et pays : requête à part avec « * », pour qu'une colonne absente n'empêche jamais d'ouvrir la console
   const { data: place } = await supabase.from("churches").select("*").eq("id", id).maybeSingle();
   return (
-    <ChurchProvider value={{ id, name, city: place?.city || "", country: place?.country || "", token: screen_token, role: normalizeRole(m.role), email: user.email, userId: user.id, firstName: profile?.first_name || "", lastName: profile?.last_name || "" }}>
+    <ChurchProvider value={{ id, name, city: place?.city || "", country: place?.country || "", token: screen_token, role: normalizeRole(m.role), email: user.email, userId: user.id, superadmin: user.app_metadata?.superadmin === true, firstName: profile?.first_name || "", lastName: profile?.last_name || "" }}>
       {children}
     </ChurchProvider>
   );
